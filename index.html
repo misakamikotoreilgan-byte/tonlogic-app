@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" class="dark">
 <head>
-  <meta charset="UTF-8" /
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TonLogic v2 — Ежедневные головоломки</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -162,10 +162,10 @@
     }
     .wall-flash { animation: wallFlash 0.35s ease-out; }
 
-    /* Zip 6x6 touch prevention */
+    /* Prevent native scroll while dragging Zip 6x6 */
     #zip-board { touch-action: none; }
 
-    /* Wheel smooth spin */
+    /* Smooth Wheel Spin */
     #wheel-spinner {
       transition: transform 4s cubic-bezier(0.16, 0.88, 0.24, 1);
       transform-origin: center center;
@@ -205,7 +205,7 @@
         <div class="flex items-center gap-1.5">
           <button onclick="closeGameView(); switchTab('wallet')" class="px-2.5 py-1.5 rounded-xl bg-[#00f0ff]/10 border border-[#00f0ff]/35 flex items-center gap-1 active:scale-95 transition">
             <span class="w-1.5 h-1.5 rounded-full bg-[#00f0ff] shadow-[0_0_8px_#00f0ff]"></span>
-            <span id="header-iq" class="font-display font-bold text-xs text-[#00f0ff]">0 IQ</span>
+            <span id="header-iq" class="font-display font-bold text-xs text-[#00f0ff]">150 IQ</span>
           </button>
           <button onclick="closeGameView(); switchTab('wallet')" class="px-2.5 py-1.5 rounded-xl bg-[#39ff14]/10 border border-[#39ff14]/35 flex items-center active:scale-95 transition">
             <span id="header-usd" class="font-display font-bold text-xs text-[#39ff14]">$0.42</span>
@@ -290,18 +290,19 @@
     /*************************************************************************
      * 2. CONSTANTS & VERIFIED GAME DATA
      *************************************************************************/
-    const STORAGE_KEY = 'tonlogic_v2_1';
+    const STORAGE_KEY = 'tonlogic_v2_2';
+    const BOT_USERNAME = 'TonLogicAppBot';
     const IQ_RATE_USD = 0.0000103; // $0.0103 / 1000 IQ
     const TON_PRICE_USD = 5.20;
 
-    // Game 1: Wordle (Main hidden word + Secret bonus word)
+    // Game 1: Wordle (Main hidden word + hidden secret bonus word)
     const WORDLE_MAIN_WORD = 'ТОКЕН';
     const WORDLE_SECRET_WORD = 'КВАНТ';
 
     const RU_KEYBOARD = [
       ['Й','Ц','У','К','Е','Н','Г','Ш','Щ','З','Х','Ъ'],
       ['Ф','Ы','В','А','П','Р','О','Л','Д','Ж','Э'],
-      ['ВВОД','Я','Ч','С','М','И','Т','Ь','Б','Ю','⌫']
+      ['Я','Ч','С','М','И','Т','Ь','Б','Ю','⌫']
     ];
 
     // Game 2: Connections 4x4 groups
@@ -311,181 +312,180 @@
         level: 'Легко',
         title: 'Мир крипты',
         words: ['ТОКЕН', 'МАЙНЕР', 'БЛОК', 'КУРС'],
-        cls: 'bg-[#ffd700]/18 border-[#ffd700]/60 text-[#ffd700]',
-        emoji: '🟨'
+        emoji: '🟨',
+        bg: 'bg-[#ffd700]/20 border-[#ffd700]/60 text-[#ffe66d]'
       },
       {
         id: 'green',
         level: 'Средне',
         title: 'Кофейная карта',
         words: ['ЭСПРЕССО', 'ЛАТТЕ', 'РАФ', 'АМЕРИКАНО'],
-        cls: 'bg-[#39ff14]/16 border-[#39ff14]/55 text-[#39ff14]',
-        emoji: '🟩'
+        emoji: '🟩',
+        bg: 'bg-[#39ff14]/18 border-[#39ff14]/55 text-[#86ff6b]'
       },
       {
         id: 'blue',
         level: 'Сложно',
         title: 'Шахматные фигуры',
         words: ['СЛОН', 'ЛАДЬЯ', 'ФЕРЗЬ', 'ПЕШКА'],
-        cls: 'bg-[#00f0ff]/16 border-[#00f0ff]/55 text-[#00f0ff]',
-        emoji: '🟦'
+        emoji: '🟦',
+        bg: 'bg-[#00f0ff]/18 border-[#00f0ff]/55 text-[#7ef7ff]'
       },
       {
         id: 'purple',
         level: 'Хитро',
         title: 'Бывает «чёрным»',
         words: ['ЮМОР', 'СПИСОК', 'РЫНОК', 'ЯЩИК'],
-        cls: 'bg-[#9d4edd]/22 border-[#9d4edd]/65 text-[#e0aaff]',
-        emoji: '🟪'
+        emoji: '🟪',
+        bg: 'bg-[#9d4edd]/25 border-[#9d4edd]/65 text-[#e0aaff]'
       }
     ];
 
-    // Game 3: Zip 6x6 Verified Hamiltonian Path & 13 Neon Laser Barriers
+    // Game 3: "Один путь" 6x6 (36 cells) — Mathematically verified Hamiltonian path
+    const ZIP_SIZE = 6;
     const ZIP_SOLUTION = [
-      [0,0],[1,0],[2,0],[2,1],[1,1],[0,1],
-      [0,2],[0,3],[1,3],[1,2],[2,2],[3,2],
-      [3,1],[3,0],[4,0],[5,0],[5,1],[4,1],
-      [4,2],[5,2],[5,3],[4,3],[3,3],[2,3],
-      [2,4],[1,4],[0,4],[0,5],[1,5],[2,5],
-      [3,5],[3,4],[4,4],[5,4],[5,5],[4,5]
+      [0,0],[0,1],[0,2],[1,2],[1,1],[1,0],
+      [2,0],[3,0],[4,0],[5,0],[5,1],[4,1],
+      [3,1],[2,1],[2,2],[3,2],[4,2],[5,2],
+      [5,3],[4,3],[3,3],[2,3],[1,3],[0,3],
+      [0,4],[0,5],[1,5],[1,4],[2,4],[2,5],
+      [3,5],[3,4],[4,4],[4,5],[5,5],[5,4]
     ];
 
     const ZIP_CHECKPOINTS = {
       '0,0': 1,
-      '0,2': 2,
-      '3,0': 3,
-      '5,2': 4,
-      '0,4': 5,
-      '4,5': 6
+      '2,0': 2,
+      '2,2': 3,
+      '4,3': 4,
+      '0,5': 5,
+      '5,4': 6
     };
+    const ZIP_MAX_CP = 6;
 
+    // 13 Laser Barrier Walls between non-consecutive adjacent cells: [r1, c1, r2, c2]
     const ZIP_WALLS = [
-      // Vertical walls (between [r,c] and [r,c+1])
-      [[0,0],[0,1]], [[1,1],[1,2]], [[2,1],[2,2]], [[2,2],[2,3]],
-      [[3,2],[3,3]], [[0,3],[0,4]], [[4,3],[4,4]],
-      // Horizontal walls (between [r,c] and [r+1,c])
-      [[0,2],[1,2]], [[2,0],[3,0]], [[3,2],[4,2]], [[1,3],[2,3]],
-      [[2,4],[3,4]], [[3,5],[4,5]]
+      [0,0, 1,0],
+      [0,1, 1,1],
+      [0,2, 0,3],
+      [1,2, 1,3],
+      [1,2, 2,2],
+      [2,0, 2,1],
+      [3,0, 3,1],
+      [3,1, 3,2],
+      [4,2, 4,3],
+      [0,4, 1,4],
+      [2,3, 2,4],
+      [3,3, 3,4],
+      [4,3, 4,4]
     ];
 
-    // Precompute wall lookup set & index map for O(1) checks and flash animations
-    const ZIP_WALL_SET = new Set();
-    const ZIP_WALL_ID_MAP = {};
-    ZIP_WALLS.forEach(([[r1, c1], [r2, c2]], idx) => {
-      ZIP_WALL_SET.add(`${r1},${c1}|${r2},${c2}`);
-      ZIP_WALL_SET.add(`${r2},${c2}|${r1},${c1}`);
-      ZIP_WALL_ID_MAP[`${r1},${c1}|${r2},${c2}`] = idx;
-      ZIP_WALL_ID_MAP[`${r2},${c2}|${r1},${c1}`] = idx;
-    });
-
-    function hasWallBetween(r1, c1, r2, c2) {
-      return ZIP_WALL_SET.has(`${r1},${c1}|${r2},${c2}`);
-    }
-
-    function getWallIndexBetween(r1, c1, r2, c2) {
-      return ZIP_WALL_ID_MAP[`${r1},${c1}|${r2},${c2}`];
-    }
-
-    // Wheel of Fortune 8 Sectors (Exact weights sum to 100.0)
-    const WHEEL_SECTORS = [
-      { id: 'miss',    label: 'Мимо',         short: '0 IQ',     prob: 18.0, color: '#1e293b', text: '#94a3b8', type: 'iq',    val: 0 },
-      { id: 'iq50',    label: '+50 IQ',       short: '+50',      prob: 25.0, color: '#0f2942', text: '#00f0ff', type: 'iq',    val: 50 },
-      { id: 'iq120',   label: '+120 IQ',      short: '+120',     prob: 22.0, color: '#1b1740', text: '#c084fc', type: 'iq',    val: 120 },
-      { id: 'hint',    label: 'Подсказка',    short: '💡 +1',    prob: 12.0, color: '#2b1345', text: '#e0aaff', type: 'hint',  val: 1 },
-      { id: 'iq250',   label: '+250 IQ',      short: '+250',     prob: 12.0, color: '#0b3536', text: '#39ff14', type: 'iq',    val: 250 },
-      { id: 'iq500',   label: '+500 IQ',      short: '+500',     prob: 7.0,  color: '#3d102c', text: '#ff2a85', type: 'iq',    val: 500 },
-      { id: 'boost',   label: 'Буст x1.5',    short: 'x1.5',     prob: 2.5,  color: '#3b2b08', text: '#ffd700', type: 'boost', val: 1 },
-      { id: 'jackpot', label: 'ДЖЕКПОТ',      short: '+2000',    prob: 1.5,  color: '#ffd700', text: '#070913', type: 'iq',    val: 2000 }
-    ];
-
-    // Balanced Partner Tasks (400-600 IQ)
+    // Partner Tasks (balanced 400-600 IQ)
     const PARTNER_TASKS = [
-      { id: 't_news',   title: 'Подписаться на @TonNews_RU',       desc: 'Новости экосистемы TON и разборы проектов', reward: 450, badge: 'Холд 48ч • getChatMember', color: 'text-[#00f0ff] bg-[#00f0ff]/10 border-[#00f0ff]/35' },
-      { id: 't_alerts', title: 'Запустить бота @CryptoAlertsBot',  desc: 'Перейти в бота и нажать /start',             reward: 500, badge: 'AdsGram Tasks',            color: 'text-[#9d4edd] bg-[#9d4edd]/15 border-[#9d4edd]/40' },
-      { id: 't_logic',  title: 'Подписаться на @LogicClub',        desc: 'Сообщество любителей головоломок и ребусов', reward: 400, badge: 'Холд 48ч • getChatMember', color: 'text-[#39ff14] bg-[#39ff14]/10 border-[#39ff14]/35' },
-      { id: 't_wallet', title: 'Спонсор дня: @TonWalletChannel',   desc: 'Главный партнер сегодняшнего призового банка', reward: 600, badge: 'Спонсор дня',              color: 'text-[#ffd700] bg-[#ffd700]/15 border-[#ffd700]/45' }
+      { id: 't_news', title: 'Подписаться на @TonLogicNews', sub: 'Официальный канал новостей и турниров', reward: 450, instantPct: 30, icon: '📢' },
+      { id: 't_bot', title: 'Запустить бота CryptoPulse', sub: 'Проверка запуска через getChatMember', reward: 550, instantPct: 30, icon: '🤖' },
+      { id: 't_quiz', title: 'Канал «Логика и шифры»', sub: 'Подписка с холдом 48 часов', reward: 400, instantPct: 30, icon: '🧩' },
+      { id: 't_ton', title: 'Подписаться на TON Radar', sub: 'Анонсы эирдропов и Mini Apps', reward: 600, instantPct: 30, icon: '💎' }
     ];
 
+    // Wheel of Fortune (8 equal slices, exact server-weighted odds)
+    const WHEEL_SECTORS = [
+      { id: 'miss',    label: 'МИМО',     sub: '0 IQ',       weight: 18.0, color: '#1e293b', text: '#94a3b8', type: 'iq',    amount: 0 },
+      { id: 'mini',    label: '+50 IQ',   sub: 'Мини',       weight: 25.0, color: '#0e3a4d', text: '#00f0ff', type: 'iq',    amount: 50 },
+      { id: 'base',    label: '+120 IQ',  sub: 'База',       weight: 22.0, color: '#2b1852', text: '#e0aaff', type: 'iq',    amount: 120 },
+      { id: 'hint',    label: '💡 +1',    sub: 'Подсказка',  weight: 12.0, color: '#133a27', text: '#39ff14', type: 'hint',  amount: 1 },
+      { id: 'plus',    label: '+250 IQ',  sub: 'Плюс',       weight: 12.0, color: '#0e3a4d', text: '#00f0ff', type: 'iq',    amount: 250 },
+      { id: 'big',     label: '+500 IQ',  sub: 'Крупный',    weight: 7.0,  color: '#4c1130', text: '#ff85b8', type: 'iq',    amount: 500 },
+      { id: 'boost',   label: 'x1.5 ⚡',  sub: 'На завтра',  weight: 2.5,  color: '#422f07', text: '#ffd700', type: 'boost', amount: 1 },
+      { id: 'jackpot', label: '+2000',    sub: 'ДЖЕКПОТ',    weight: 1.5,  color: '#6b1240', text: '#ffd700', type: 'iq',    amount: 2000 }
+    ];
+
+    // Demo Friends
     const DEMO_FRIENDS = [
-      { name: 'Алексей К.', tag: '@alex_ton',  status: 'Активен',  active: true,  earned: 42 },
-      { name: 'Мария В.',   tag: '@masha_iq',  status: 'Активен',  active: true,  earned: 31 },
-      { name: 'Дмитрий С.', tag: '@dima_dev',  status: 'День 2/3', active: false, earned: 12 }
+      { name: 'Максим', tag: '@max_ton', status: 'Активен · 6 дн.', earned: 540, active: true },
+      { name: 'Алина', tag: '@alina_k', status: 'Активна · 4 дн.', earned: 525, active: true },
+      { name: 'Дмитрий', tag: '@dimon99', status: '2/3 дн. до +500 IQ', earned: 20, active: false }
     ];
 
     /*************************************************************************
      * 3. STATE MANAGEMENT
      *************************************************************************/
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
     function getDefaultState() {
-      const shuffledConn = CONNECTIONS_GROUPS.flatMap(g => g.words).sort(() => Math.random() - 0.5);
+      const allConnWords = CONNECTIONS_GROUPS.flatMap(g => g.words);
       return {
         iqToday: 150,
+        iqHold: 0,
         usdBalance: 0.42,
-        hints: 2,
         streakDays: 4,
+        hints: 2,
         vip: false,
         streakFrozen: false,
         tomorrowBoost: false,
         perfectDayClaimed: false,
         x2BoostClaimed: false,
-        burnedToday: 48200,
         passiveRefClaimed: false,
-        tasksCompletedTotal: 2, // 2/3 toward trial payout
-        completedTasks: {},
-        chestsToday: 0,
+        tasksCompletedTotal: 1,
+        chestsClaimedToday: 0,
+        completedTasks: {}, // taskId -> { instant, hold }
         games: {
           wordle: {
             status: 'idle', // idle | won | lost
             guesses: [],
-            currentInput: '',
             maxRows: 6,
             secondChancesUsed: 0,
-            revealedIndices: [],
+            revealedHints: {}, // idx -> char
             timeSec: 0,
-            // Secret bonus word (100% hidden until unlocked)
             bonusUnlocked: false,
             bonusStatus: 'locked', // locked | idle | won | lost
-            bonusGuesses: [],
-            bonusInput: ''
+            bonusGuesses: []
           },
           connections: {
-            status: 'idle',
-            boardWords: shuffledConn,
-            selected: [],
+            status: 'idle', // idle | won | lost
+            boardOrder: shuffleArray(allConnWords),
             solvedGroups: [],
-            mistakes: 0,
-            bonusLives: 0,
-            secondChancesUsed: 0,
-            history: [],
+            selected: [],
             hintWords: [],
+            mistakesLeft: 4,
+            secondChancesUsed: 0,
+            guessHistory: [], // array of emoji rows
             timeSec: 0
           },
           zip: {
-            status: 'idle',
-            path: [[0, 0]],
-            started: false,
+            status: 'idle', // idle | won
+            path: [[0,0]],
             timeSec: 0,
             speedBonusWon: false
           }
         },
         arena: {
           subTab: 'mines', // mines | wheel
+          burnedTodayGlobal: 48200,
           mines: {
             active: false,
-            mineCount: 5,
             bet: 50,
-            minesPos: [],
-            revealed: [],
-            status: 'idle', // idle | playing | cashed | busted
-            netProfitToday: 0,
+            mineCount: 5,
+            minesPos: [], // hidden indices 0..24
+            revealed: [], // safe revealed indices
+            explodedAt: null,
             roundsLeft: 5,
-            extraRoundsBought: 0
+            roundsTotalToday: 0,
+            videoRestoresToday: 0,
+            netProfitToday: 0
           },
           wheel: {
             freeSpinUsed: false,
             adSpinsUsed: 0,
-            iqSpinUsed: false,
+            iqSpinsUsed: 0,
             rotation: 0,
-            spinning: false
+            lastWinText: ''
           }
         }
       };
@@ -494,8 +494,12 @@
     let state = loadState();
     let currentTab = 'games';
     let activeGame = null; // null | 'wordle' | 'connections' | 'zip'
+    let wordleInput = '';
+    let wordleInBonus = false;
     let gameTimerInterval = null;
-    let zipIsDrawing = false;
+    let isWheelSpinning = false;
+    let isZipDragging = false;
+    let toastTimer = null;
 
     function loadState() {
       try {
@@ -503,10 +507,15 @@
         if (!raw) return getDefaultState();
         const parsed = JSON.parse(raw);
         const def = getDefaultState();
+        // Shallow-safe merge so new fields always exist
         return {
           ...def,
           ...parsed,
-          games: { ...def.games, ...(parsed.games || {}) },
+          games: {
+            wordle: { ...def.games.wordle, ...(parsed.games?.wordle || {}) },
+            connections: { ...def.games.connections, ...(parsed.games?.connections || {}) },
+            zip: { ...def.games.zip, ...(parsed.games?.zip || {}) }
+          },
           arena: {
             ...def.arena,
             ...(parsed.arena || {}),
@@ -526,58 +535,68 @@
       updateHeader();
     }
 
+    /*************************************************************************
+     * 4. HELPERS: FORMATTING, MULTIPLIERS, TOASTS, MODALS, ADSGRAM SIM
+     *************************************************************************/
     function formatNum(n) {
       return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     }
 
     function formatTime(sec) {
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = (sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
     }
 
-    function getGamesWonCount() {
-      return ['wordle', 'connections', 'zip'].filter(k => state.games[k].status === 'won').length;
+    function getStreakMultiplier() {
+      const d = state.streakDays;
+      if (d >= 14) return 1.5;
+      if (d >= 7) return 1.3;
+      if (d >= 4) return 1.15;
+      return 1.0;
+    }
+
+    function countCompletedGames() {
+      let c = 0;
+      if (state.games.wordle.status === 'won') c++;
+      if (state.games.connections.status === 'won') c++;
+      if (state.games.zip.status === 'won') c++;
+      return c;
     }
 
     function checkPerfectDay() {
-      if (getGamesWonCount() === 3 && !state.perfectDayClaimed) {
+      if (countCompletedGames() === 3 && !state.perfectDayClaimed) {
         state.perfectDayClaimed = true;
         state.iqToday += 250;
-        saveState();
-        setTimeout(() => {
-          showToast('🔥 Идеальный день (3/3)! +250 IQ и бесплатный спин Колеса!', 'lime');
-        }, 500);
+        showToast('🏆 Идеальный день! +250 IQ и открыт бесплатный спин Колеса!', 'lime');
+        haptic('success');
       }
     }
 
-    /*************************************************************************
-     * 4. UI HELPERS: TOAST, MODAL, ADSGRAM 3s SIMULATOR, CLIPBOARD
-     *************************************************************************/
-    let toastTimer = null;
-    function showToast(msg, tone = 'cyan') {
-      const root = document.getElementById('toast');
+    function showToast(message, tone = 'cyan') {
+      const el = document.getElementById('toast');
       const inner = document.getElementById('toast-inner');
-      inner.textContent = msg;
       const styles = {
-        cyan: 'bg-[#0E1426]/95 border border-[#00f0ff]/50 text-[#00f0ff] shadow-[0_0_24px_rgba(0,240,255,0.28)]',
-        lime: 'bg-[#071f0d]/95 border border-[#39ff14]/55 text-[#39ff14] shadow-[0_0_24px_rgba(57,255,20,0.28)]',
-        magenta: 'bg-[#260818]/95 border border-[#ff2a85]/55 text-[#ff85b8] shadow-[0_0_24px_rgba(255,42,133,0.3)]',
-        gold: 'bg-[#241c05]/95 border border-[#ffd700]/55 text-[#ffd700] shadow-[0_0_24px_rgba(255,215,0,0.28)]'
+        cyan: 'bg-[#0E1426]/95 border border-[#00f0ff]/60 text-[#00f0ff] shadow-[0_0_24px_rgba(0,240,255,0.28)]',
+        lime: 'bg-[#0E1426]/95 border border-[#39ff14]/60 text-[#39ff14] shadow-[0_0_24px_rgba(57,255,20,0.25)]',
+        gold: 'bg-[#0E1426]/95 border border-[#ffd700]/60 text-[#ffd700] shadow-[0_0_24px_rgba(255,215,0,0.25)]',
+        magenta: 'bg-[#0E1426]/95 border border-[#ff2a85]/60 text-[#ff85b8] shadow-[0_0_24px_rgba(255,42,133,0.28)]'
       };
       inner.className = `px-4 py-2.5 rounded-2xl text-center text-xs font-bold backdrop-blur-xl ${styles[tone] || styles.cyan}`;
-      root.classList.remove('opacity-0', '-translate-y-2');
-      root.classList.add('opacity-100', 'translate-y-0');
+      inner.textContent = message;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
-        root.classList.add('opacity-0', '-translate-y-2');
-        root.classList.remove('opacity-100', 'translate-y-0');
-      }, 2500);
+        el.classList.add('opacity-0', '-translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2600);
     }
 
     function openModal(html) {
       const root = document.getElementById('modal-root');
-      document.getElementById('modal-box').innerHTML = html;
+      const box = document.getElementById('modal-box');
+      box.innerHTML = html;
       root.classList.remove('hidden');
       root.classList.add('flex');
     }
@@ -588,136 +607,107 @@
       root.classList.remove('flex');
     }
 
-    function copyToClipboard(text, msg = 'Скопировано!') {
+    function copyToClipboard(text, successMsg = 'Скопировано!') {
       try {
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
         document.body.appendChild(ta);
+        ta.focus();
         ta.select();
         document.execCommand('copy');
         document.body.removeChild(ta);
         haptic('success');
-        showToast(msg, 'lime');
+        showToast(successMsg, 'cyan');
       } catch (e) {
-        showToast('Не удалось скопировать', 'magenta');
+        showToast('Не удалось скопировать текст', 'magenta');
       }
     }
 
-    // Realistic 3-second AdsGram Rewarded Video Simulation (auto-grants on finish)
-    function runAdsGramVideo(rewardTitle, onComplete) {
+    // Simulated AdsGram Rewarded Video (3s countdown)
+    function playAdsGramVideo(reasonLabel, onComplete) {
       let left = 3;
       openModal(`
         <div class="text-center">
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#9d4edd]/20 border border-[#9d4edd]/50 text-[#e0aaff] text-[11px] font-bold mb-3">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#00f0ff]/15 border border-[#00f0ff]/40 text-[10px] font-bold text-[#00f0ff] mb-3">
             <span class="w-2 h-2 rounded-full bg-[#00f0ff] animate-pulse"></span>
-            Реклама AdsGram · Rewarded Video
+            ADSGRAM REWARDED VIDEO
           </div>
-          <div class="rounded-2xl bg-gradient-to-br from-[#0E1426] via-[#1b1038] to-[#070913] border border-white/10 p-5 mb-4">
-            <div class="text-4xl mb-2">💎</div>
-            <div class="font-display font-bold text-base text-white">TON Partner Ecosystem</div>
-            <p class="text-xs text-slate-400 mt-1">Просмотр рекламы пополняет призовой банк TonLogic для всех игроков.</p>
-            <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden mt-4">
-              <div id="adsgram-bar" class="h-full bg-gradient-to-r from-[#00f0ff] via-[#9d4edd] to-[#ff2a85] transition-all duration-1000 ease-linear" style="width: 5%"></div>
-            </div>
+          <div class="w-full h-36 rounded-2xl bg-gradient-to-br from-[#0E1426] via-[#1b1236] to-[#082233] border border-white/10 flex flex-col items-center justify-center p-4 mb-3 relative overflow-hidden">
+            <div class="text-3xl mb-1.5">🎬</div>
+            <div class="font-display font-bold text-sm text-white">${reasonLabel}</div>
+            <div class="text-[11px] text-slate-400 mt-1">Реклама формирует призовой банк дня</div>
           </div>
-          <div id="adsgram-countdown" class="font-display font-bold text-sm text-[#00f0ff]">
-            Реклама AdsGram • Награда через 3
+          <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden mb-3">
+            <div id="ad-progress" class="h-full bg-gradient-to-r from-[#00f0ff] to-[#9d4edd] transition-all duration-1000" style="width: 15%"></div>
           </div>
-          <div class="text-[11px] text-slate-400 mt-1">Награда: ${rewardTitle}</div>
+          <div id="ad-timer-text" class="text-xs font-mono font-bold text-[#ffd700]">Награда через ${left} сек...</div>
         </div>
       `);
 
-      setTimeout(() => {
-        const bar = document.getElementById('adsgram-bar');
-        if (bar) bar.style.width = '100%';
-      }, 60);
-
-      const iv = setInterval(() => {
+      const interval = setInterval(() => {
         left--;
-        const cd = document.getElementById('adsgram-countdown');
-        if (!cd) { clearInterval(iv); return; }
+        const prog = document.getElementById('ad-progress');
+        const txt = document.getElementById('ad-timer-text');
+        if (prog) prog.style.width = `${Math.min(100, ((3 - left) / 3) * 100)}%`;
         if (left > 0) {
-          cd.textContent = `Реклама AdsGram • Награда через ${left}`;
+          if (txt) txt.textContent = `Награда через ${left} сек...`;
         } else {
-          clearInterval(iv);
-          cd.textContent = 'Награда начислена!';
-          cd.className = 'font-display font-bold text-sm text-[#39ff14]';
-          setTimeout(() => {
-            closeModal();
-            haptic('success');
-            onComplete();
-          }, 350);
+          clearInterval(interval);
+          closeModal();
+          haptic('success');
+          if (typeof onComplete === 'function') onComplete();
         }
       }, 1000);
     }
 
     /*************************************************************************
-     * 5. HEADER, NAVIGATION & UTC CLOCK
+     * 5. HEADER, NAVIGATION & TIMERS
      *************************************************************************/
     function updateHeader() {
       document.getElementById('header-iq').textContent = `${formatNum(state.iqToday)} IQ`;
       document.getElementById('header-usd').textContent = `$${state.usdBalance.toFixed(2)}`;
+      document.getElementById('header-streak').textContent = `🔥 ${state.streakDays} дн. · x${getStreakMultiplier()}`;
       document.getElementById('header-hints').textContent = `💡 ${state.hints}`;
-      document.getElementById('header-streak').textContent = `${state.streakFrozen ? '❄️' : '🔥'} ${state.streakDays} дн.`;
-      document.getElementById('header-vip-badge').classList.toggle('hidden', !state.vip);
+      const vipBadge = document.getElementById('header-vip-badge');
+      if (state.vip) vipBadge.classList.remove('hidden');
+      else vipBadge.classList.add('hidden');
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === currentTab && !activeGame;
-        btn.className = active
-          ? 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl bg-[#00f0ff]/12 text-[#00f0ff] border border-[#00f0ff]/30 transition'
-          : 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 border border-transparent transition';
+        const isAct = btn.dataset.tab === currentTab && !activeGame;
+        btn.className = `nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition ${
+          isAct
+            ? 'bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/35 shadow-[0_0_14px_rgba(0,240,255,0.18)]'
+            : 'text-slate-400 hover:text-slate-200 border border-transparent'
+        }`;
       });
     }
 
-    function getUtcCountdown() {
+    function updateUtcCountdown() {
       const now = new Date();
       const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0));
       const diff = Math.max(0, Math.floor((next - now) / 1000));
-      const h = Math.floor(diff / 3600);
-      const m = Math.floor((diff % 3600) / 60);
-      const s = diff % 60;
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    }
-
-    setInterval(() => {
+      const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+      const s = String(diff % 60).padStart(2, '0');
       const el = document.getElementById('utc-countdown');
-      if (el) el.textContent = getUtcCountdown();
-    }, 1000);
-
-    function switchTab(tab) {
-      stopGameTimer();
-      activeGame = null;
-      currentTab = tab;
-      document.getElementById('bottom-nav').classList.remove('hidden');
-      updateHeader();
-      renderMain();
+      if (el) el.textContent = `${h}:${m}:${s}`;
     }
-
-    function openGameView(gameId) {
-      activeGame = gameId;
-      document.getElementById('bottom-nav').classList.add('hidden');
-      updateHeader();
-      renderMain();
-      startGameTimer(gameId);
-    }
-
-    function closeGameView() {
-      stopGameTimer();
-      activeGame = null;
-      document.getElementById('bottom-nav').classList.remove('hidden');
-      updateHeader();
-      renderMain();
-    }
+    setInterval(updateUtcCountdown, 1000);
 
     function startGameTimer(gameId) {
       stopGameTimer();
       gameTimerInterval = setInterval(() => {
         if (activeGame !== gameId) return;
         const g = state.games[gameId];
-        if (!g || g.status !== 'idle') return;
-        if (gameId === 'zip' && !g.started) return;
+        if (!g) return;
+        if (gameId === 'wordle') {
+          const st = wordleInBonus ? g.bonusStatus : g.status;
+          if (st !== 'idle') return;
+        } else if (g.status !== 'idle') {
+          return;
+        }
         g.timeSec++;
         const el = document.getElementById('active-game-timer');
         if (el) el.textContent = formatTime(g.timeSec);
@@ -731,131 +721,84 @@
       }
     }
 
+    function switchTab(tab) {
+      stopGameTimer();
+      activeGame = null;
+      currentTab = tab;
+      document.getElementById('bottom-nav').classList.remove('hidden');
+      const main = document.getElementById('main-content');
+      main.classList.remove('pb-4');
+      main.classList.add('pb-24');
+      updateHeader();
+      renderMain();
+    }
+
+    function openGameView(gameId) {
+      activeGame = gameId;
+      if (gameId === 'wordle') {
+        wordleInput = '';
+        wordleInBonus = false;
+      }
+      document.getElementById('bottom-nav').classList.add('hidden');
+      const main = document.getElementById('main-content');
+      main.classList.remove('pb-24');
+      main.classList.add('pb-4');
+      updateHeader();
+      renderMain();
+      startGameTimer(gameId);
+    }
+
+    function closeGameView() {
+      stopGameTimer();
+      activeGame = null;
+      document.getElementById('bottom-nav').classList.remove('hidden');
+      const main = document.getElementById('main-content');
+      main.classList.remove('pb-4');
+      main.classList.add('pb-24');
+      updateHeader();
+      renderMain();
+    }
+
     function renderMain() {
       const container = document.getElementById('main-content');
-      if (activeGame === 'wordle') renderWordleView(container);
-      else if (activeGame === 'connections') renderConnectionsView(container);
-      else if (activeGame === 'zip') renderZipView(container);
-      else if (currentTab === 'games') renderGamesHub(container);
-      else if (currentTab === 'arena') renderArenaTab(container);
-      else if (currentTab === 'tasks') renderTasksTab(container);
-      else if (currentTab === 'friends') renderFriendsTab(container);
-      else if (currentTab === 'wallet') renderWalletTab(container);
+      if (activeGame === 'wordle') return renderWordleGame(container);
+      if (activeGame === 'connections') return renderConnectionsGame(container);
+      if (activeGame === 'zip') return renderZipGame(container);
+
+      if (currentTab === 'games') return renderGamesTab(container);
+      if (currentTab === 'arena') return renderArenaTab(container);
+      if (currentTab === 'tasks') return renderTasksTab(container);
+      if (currentTab === 'friends') return renderFriendsTab(container);
+      if (currentTab === 'wallet') return renderWalletTab(container);
     }
 
     /*************************************************************************
-     * 6. TAB 1: «ИГРЫ» (DAILY HUB)
+     * 6. SHARE CARD BUILDER (NO SPOILERS)
      *************************************************************************/
-    function renderGamesHub(container) {
-      const wonCount = getGamesWonCount();
-      const pct = Math.round((wonCount / 3) * 100);
-
-      const cards = [
-        { id: 'wordle',      title: '5 букв',    sub: 'Угадай скрытое слово дня за 6 попыток', icon: '🔤', iq: '+150 IQ', status: state.games.wordle.status,      time: state.games.wordle.timeSec,      border: 'border-[#39ff14]/35' },
-        { id: 'connections', title: 'Связи',     sub: '4×4: объедини 16 слов в 4 категории',   icon: '🧩', iq: '+200 IQ', status: state.games.connections.status, time: state.games.connections.timeSec, border: 'border-[#9d4edd]/40' },
-        { id: 'zip',         title: 'Один путь', sub: 'Сетка 6×6 со стенками · < 40с: +50%',   icon: '〰️', iq: '+150 IQ', status: state.games.zip.status,         time: state.games.zip.timeSec,         border: 'border-[#00f0ff]/40' }
-      ];
-
-      container.innerHTML = `
-        <!-- Perfect Day Banner -->
-        <div class="glass-cyan rounded-3xl p-4 mb-4">
-          <div class="flex items-center justify-between mb-2">
-            <div>
-              <div class="font-display font-bold text-base text-white">Идеальный день (${wonCount}/3)</div>
-              <div class="text-[11px] text-slate-300">Закрой все 3 игры → <span class="text-[#39ff14] font-bold">+250 IQ</span> + 🎡 Спин Колеса</div>
-            </div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${state.perfectDayClaimed ? 'bg-[#39ff14]/20 text-[#39ff14] border border-[#39ff14]/40' : 'bg-white/10 text-slate-300'}">
-              ${state.perfectDayClaimed ? 'Готово ✓' : `${pct}%`}
-            </span>
-          </div>
-          <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden mb-3">
-            <div class="h-full bg-gradient-to-r from-[#00f0ff] via-[#9d4edd] to-[#39ff14] transition-all duration-500" style="width:${pct}%"></div>
-          </div>
-
-          <!-- x2 Boost Button -->
-          ${state.x2BoostClaimed ? `
-            <div class="w-full py-2.5 rounded-2xl bg-[#39ff14]/15 border border-[#39ff14]/40 text-[#39ff14] text-xs font-bold text-center">
-              ⚡ Буст x2 (+250 IQ) получен сегодня
-            </div>
-          ` : `
-            <button onclick="claimX2GamesBoost()" ${wonCount < 1 ? 'disabled' : ''} class="w-full py-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${wonCount >= 1 ? 'btn-purple' : 'bg-white/10 text-slate-400 cursor-not-allowed'}">
-              <span>▶</span>
-              <span>${wonCount >= 1 ? 'Буст x2 к играм (+250 IQ) · AdsGram' : 'Буст x2 откроется после 1 игры'}</span>
-            </button>
-          `}
-        </div>
-
-        <!-- 3 Daily Puzzles -->
-        <div class="flex items-center justify-between mb-2 px-1">
-          <h2 class="font-display font-bold text-sm uppercase tracking-wider text-slate-300">Головоломки дня</h2>
-          <span class="text-[11px] text-slate-400">1 попытка в сутки</span>
-        </div>
-
-        <div class="space-y-3 mb-4">
-          ${cards.map(c => {
-            const isWon = c.status === 'won';
-            const isLost = c.status === 'lost';
-            return `
-              <div onclick="openGameView('${c.id}')" class="glass-card ${c.border} rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] transition">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-2xl shrink-0">${c.icon}</div>
-                  <div class="min-w-0">
-                    <div class="font-display font-bold text-base text-white flex items-center gap-2 flex-wrap">
-                      <span>${c.title}</span>
-                      ${isWon ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-[#39ff14]/15 text-[#39ff14] border border-[#39ff14]/40">✅ Пройдено</span>' : ''}
-                      ${isLost ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-[#ff2a85]/15 text-[#ff85b8] border border-[#ff2a85]/40">Второй шанс</span>' : ''}
-                    </div>
-                    <div class="text-xs text-slate-400 truncate mt-0.5">${c.sub}</div>
-                  </div>
-                </div>
-                <div class="text-right shrink-0">
-                  <div class="font-display font-bold text-sm ${isWon ? 'text-[#39ff14]' : 'text-[#00f0ff]'}">${isWon ? 'До 00:00' : c.iq}</div>
-                  <div class="text-[11px] text-slate-400 mt-0.5">${c.time > 0 ? formatTime(c.time) : 'Играть →'}</div>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-
-        <!-- Share Card -->
-        <button onclick="openShareCardModal()" class="w-full py-3 rounded-2xl glass-card border border-[#00f0ff]/35 hover:border-[#00f0ff]/70 text-white font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition">
-          <span>📤</span>
-          <span>Поделиться карточкой без спойлеров</span>
-        </button>
-      `;
-    }
-
-    function claimX2GamesBoost() {
-      if (getGamesWonCount() < 1 || state.x2BoostClaimed) return;
-      runAdsGramVideo('Буст x2 (+250 IQ)', () => {
-        state.x2BoostClaimed = true;
-        state.iqToday += 250;
-        saveState();
-        showToast('⚡ Буст x2 активирован! +250 IQ', 'lime');
-        renderMain();
-      });
-    }
-
     function buildShareCardText() {
       const w = state.games.wordle;
       const c = state.games.connections;
       const z = state.games.zip;
       const total = w.timeSec + c.timeSec + z.timeSec;
 
-      let wLine = '🔤 ⬜⬜⬜⬜⬜ (в процессе)';
-      if (w.status === 'won' || w.status === 'lost') {
-        const last = w.guesses.length ? evalWordle(w.guesses[w.guesses.length - 1], WORDLE_MAIN_WORD) : [];
-        const em = last.map(x => x === 'correct' ? '🟩' : x === 'present' ? '🟨' : '⬜').join('');
-        wLine = `🔤 ${em} (${w.status === 'won' ? w.guesses.length : 'X'}/${w.maxRows})`;
+      let wLine = '🔤 5 букв: не сыграно';
+      if (w.guesses.length > 0) {
+        const last = w.guesses[w.guesses.length - 1];
+        const ev = evalWordle(last, WORDLE_MAIN_WORD);
+        const sq = ev.map(x => x === 'correct' ? '🟩' : (x === 'present' ? '🟨' : '⬜')).join('');
+        wLine = `🔤 ${sq} (${w.status === 'won' ? `${w.guesses.length}/${w.maxRows}` : 'X'})`;
       }
 
-      const cLine = c.history.length
-        ? `🧩 ${c.history.slice(-4).map(r => r.join('')).join(' ')}`
-        : '🧩 ⬜⬜⬜⬜ (в процессе)';
+      let cLine = '🧩 Связи: не сыграно';
+      if (c.guessHistory.length > 0 || c.solvedGroups.length > 0) {
+        const badges = c.solvedGroups.map(id => CONNECTIONS_GROUPS.find(g => g.id === id)?.emoji || '🟦').join('');
+        cLine = `🧩 ${badges || '⬜⬜⬜⬜'} (${c.solvedGroups.length}/4)`;
+      }
 
-      const zLine = z.status === 'won'
-        ? `〰️ ⚡ ${z.timeSec}с (6×6${z.speedBonusWon ? ' · спид-бонус!' : ''})`
-        : '〰️ ⏳ в процессе';
+      let zLine = '〰️ Один путь: не сыграно';
+      if (z.status === 'won') {
+        zLine = `〰️ ⚡ ${formatTime(z.timeSec)}${z.speedBonusWon ? ' (Спидран!)' : ''}`;
+      }
 
       return [
         `🧠 TonLogic v2 · День #42 (${formatTime(total)})`,
@@ -864,40 +807,137 @@
         zLine,
         `🔥 Серия: ${state.streakDays} дн. · +${formatNum(state.iqToday)} IQ`,
         `Попробуй быстрее 👇`,
-        `https://t.me/TonLogicBot/app?startapp=ref_77412`
+        `https://t.me/${BOT_USERNAME}/app?startapp=ref_77412`
       ].join('\n');
     }
 
-    function openShareCardModal() {
-      const txt = buildShareCardText();
-      openModal(`
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="font-display font-bold text-base text-white">Карточка дня</h3>
-            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 flex items-center justify-center">✕</button>
+    /*************************************************************************
+     * 7. TAB 1: «ИГРЫ» (DAILY HUB)
+     *************************************************************************/
+    function renderGamesTab(container) {
+      const done = countCompletedGames();
+      const mult = getStreakMultiplier();
+      const w = state.games.wordle;
+      const c = state.games.connections;
+      const z = state.games.zip;
+
+      const gameCard = (id, icon, title, desc, baseReward, status, timeSec, accent) => {
+        const reward = Math.round(baseReward * mult);
+        let badge = `<span class="px-2.5 py-1 rounded-lg bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/40 text-[11px] font-bold">Играть</span>`;
+        if (status === 'won') {
+          badge = `<span class="px-2.5 py-1 rounded-lg bg-[#39ff14]/15 text-[#39ff14] border border-[#39ff14]/45 text-[11px] font-bold">✓ ${formatTime(timeSec)}</span>`;
+        } else if (status === 'lost') {
+          badge = `<span class="px-2.5 py-1 rounded-lg bg-[#ff2a85]/18 text-[#ff85b8] border border-[#ff2a85]/45 text-[11px] font-bold">2-й шанс</span>`;
+        }
+
+        return `
+          <div onclick="openGameView('${id}')" class="glass-card rounded-2xl p-3.5 border ${accent} active:scale-[0.98] transition cursor-pointer flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-2xl bg-[#070913]/90 border border-white/10 flex items-center justify-center text-2xl shrink-0">${icon}</div>
+              <div class="min-w-0">
+                <div class="font-display font-bold text-sm text-white flex items-center gap-1.5">
+                  <span>${title}</span>
+                  <span class="text-[10px] font-mono text-[#00f0ff] bg-[#00f0ff]/10 px-1.5 py-0.5 rounded">+${reward} IQ</span>
+                </div>
+                <div class="text-[11px] text-slate-400 truncate mt-0.5">${desc}</div>
+              </div>
+            </div>
+            <div class="shrink-0">${badge}</div>
           </div>
-          <pre class="whitespace-pre-wrap font-sans text-xs leading-relaxed bg-[#070913] border border-[#00f0ff]/30 rounded-2xl p-3.5 text-slate-200 mb-4">${txt}</pre>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="copyToClipboard(buildShareCardText(), 'Карточка скопирована!'); closeModal();" class="py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold">Копировать</button>
-            <button onclick="copyToClipboard(buildShareCardText(), 'Открыт выбор чата Telegram (демо)'); closeModal();" class="py-2.5 rounded-xl btn-cyan text-xs font-bold">В Telegram</button>
+        `;
+      };
+
+      container.innerHTML = `
+        <!-- Daily Progress Banner -->
+        <div class="glass-cyan rounded-3xl p-4 mb-3.5 relative overflow-hidden">
+          <div class="flex items-start justify-between gap-2 mb-2.5">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-[#00f0ff]">День #42 · Ежедневный набор</div>
+              <div class="font-display font-bold text-lg text-white mt-0.5">Пройдено ${done} из 3 игр</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] text-slate-400">Множитель стрика</div>
+              <div class="font-display font-bold text-sm text-[#ffd700]">🔥 x${mult}</div>
+            </div>
+          </div>
+
+          <div class="w-full h-2.5 bg-[#070913]/80 rounded-full overflow-hidden border border-white/10 mb-2">
+            <div class="h-full bg-gradient-to-r from-[#00f0ff] via-[#9d4edd] to-[#39ff14] transition-all duration-500" style="width:${Math.round((done / 3) * 100)}%"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-300">Бонус «Идеальный день»: <b class="text-[#39ff14]">+250 IQ</b></span>
+            <span class="${state.perfectDayClaimed ? 'text-[#39ff14] font-bold' : 'text-slate-400'}">
+              ${state.perfectDayClaimed ? 'Забрано ✓' : '+ Спин Колеса 🎡'}
+            </span>
           </div>
         </div>
-      `);
+
+        <!-- 3 Daily Puzzles -->
+        <div class="space-y-2.5 mb-4">
+          ${gameCard('wordle', '🔤', '5 букв', '1 попытка в день · 6 строк на слово', 150, w.status, w.timeSec, 'border-[#00f0ff]/25')}
+          ${gameCard('connections', '🧩', 'Связи 4×4', 'Найди 4 скрытые группы · ' + (state.vip ? '5' : '4') + ' жизни', 200, c.status, c.timeSec, 'border-[#9d4edd]/30')}
+          ${gameCard('zip', '〰️', 'Один путь 6×6', 'Лазерные барьеры · +50% быстрее 40 сек', 150, z.status, z.timeSec, 'border-[#ff2a85]/30')}
+        </div>
+
+        <!-- Daily Boost + Share Card -->
+        <div class="space-y-2.5">
+          <div class="glass-purple rounded-2xl p-3.5 flex items-center justify-between gap-2.5">
+            <div>
+              <div class="font-display font-bold text-xs text-white">⚡ Буст «x2 к играм дня»</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Посмотри ролик AdsGram и забери <b class="text-[#00f0ff]">+250 IQ</b></div>
+            </div>
+            <button onclick="claimX2Boost()" ${state.x2BoostClaimed ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${state.x2BoostClaimed ? 'bg-white/10 text-slate-400' : 'btn-purple'}">
+              ${state.x2BoostClaimed ? 'Забрано ✓' : '🎬 +250 IQ'}
+            </button>
+          </div>
+
+          ${done > 0 ? `
+            <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/30">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-display font-bold text-xs text-white">📤 Карточка результата (без спойлеров)</span>
+                <span class="text-[10px] text-[#39ff14] font-bold">Реф-вызов</span>
+              </div>
+              <pre class="bg-[#070913]/90 rounded-xl p-2.5 text-[11px] font-mono text-slate-200 whitespace-pre-wrap border border-white/5 mb-2.5">${buildShareCardText()}</pre>
+              <button onclick="copyToClipboard(buildShareCardText(), 'Карточка скопирована! Кидай в чат друзьям')" class="w-full py-2.5 rounded-xl btn-lime text-xs font-bold">
+                Поделиться результатом в Telegram
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function claimX2Boost() {
+      if (state.x2BoostClaimed) return;
+      if (countCompletedGames() === 0) {
+        showToast('Сначала пройди хотя бы 1 игру дня!', 'gold');
+        return;
+      }
+      playAdsGramVideo('Буст «x2 к играм дня» (+250 IQ)', () => {
+        state.x2BoostClaimed = true;
+        state.iqToday += 250;
+        saveState();
+        showToast('Начислено +250 IQ за просмотр!', 'lime');
+        renderMain();
+      });
     }
 
     /*************************************************************************
-     * 7. GAME 1: «5 БУКВ» (WORDLE + STRICT LIMITS + HIDDEN SECRET BONUS)
+     * 8. GAME 1: «5 БУКВ» (WORDLE WITH STRICT LIMITS + LARGE MOBILE KEYBOARD)
      *************************************************************************/
     function evalWordle(guess, secret) {
       const res = Array(5).fill('absent');
       const counts = {};
       for (let i = 0; i < 5; i++) {
-        if (guess[i] === secret[i]) res[i] = 'correct';
-        else counts[secret[i]] = (counts[secret[i]] || 0) + 1;
+        if (guess[i] === secret[i]) {
+          res[i] = 'correct';
+        } else {
+          counts[secret[i]] = (counts[secret[i]] || 0) + 1;
+        }
       }
       for (let i = 0; i < 5; i++) {
-        if (res[i] === 'correct') continue;
-        if (counts[guess[i]] > 0) {
+        if (res[i] !== 'correct' && counts[guess[i]] > 0) {
           res[i] = 'present';
           counts[guess[i]]--;
         }
@@ -906,35 +946,37 @@
     }
 
     function getWordleKeyStates(guesses, secret) {
-      const prio = { absent: 1, present: 2, correct: 3 };
+      const rank = { absent: 1, present: 2, correct: 3 };
       const map = {};
       guesses.forEach(g => {
         const ev = evalWordle(g, secret);
         for (let i = 0; i < 5; i++) {
           const ch = g[i];
-          if (!map[ch] || prio[ev[i]] > prio[map[ch]]) map[ch] = ev[i];
+          if (!map[ch] || rank[ev[i]] > rank[map[ch]]) {
+            map[ch] = ev[i];
+          }
         }
       });
       return map;
     }
 
-    function renderWordleView(container) {
+    function renderWordleGame(container) {
       const w = state.games.wordle;
-      const inBonus = w.status === 'won' && w.bonusUnlocked;
+      const inBonus = wordleInBonus && w.bonusUnlocked;
       const secret = inBonus ? WORDLE_SECRET_WORD : WORDLE_MAIN_WORD;
       const guesses = inBonus ? w.bonusGuesses : w.guesses;
-      const currentInput = inBonus ? w.bonusInput : w.currentInput;
       const maxRows = inBonus ? 6 : w.maxRows;
       const currentStatus = inBonus ? w.bonusStatus : w.status;
       const keyStates = getWordleKeyStates(guesses, secret);
 
+      const cellHeightCls = maxRows > 6 ? 'h-12 text-xl' : 'h-[54px] text-2xl';
       let gridHtml = '';
       for (let r = 0; r < maxRows; r++) {
         const isSub = r < guesses.length;
         const isCur = r === guesses.length && currentStatus === 'idle';
-        const word = isSub ? guesses[r] : (isCur ? currentInput : '');
+        const word = isSub ? guesses[r] : (isCur ? wordleInput : '');
         const ev = isSub ? evalWordle(word, secret) : [];
-        gridHtml += `<div id="wordle-row-${r}" class="grid grid-cols-5 gap-1.5">`;
+        gridHtml += `<div id="wordle-row-${r}" class="grid grid-cols-5 gap-2">`;
         for (let c = 0; c < 5; c++) {
           const ch = word[c] || '';
           let cls = 'bg-[#0E1426] border-white/15 text-white';
@@ -945,281 +987,313 @@
           } else if (ch) {
             cls = 'bg-[#0E1426] border-[#00f0ff] text-white animate-pop';
           }
-          gridHtml += `<div class="h-11 rounded-xl border-2 flex items-center justify-center font-display font-bold text-lg ${cls}">${ch}</div>`;
+          gridHtml += `<div class="${cellHeightCls} rounded-xl border-2 flex items-center justify-center font-display font-bold ${cls}">${ch}</div>`;
         }
         gridHtml += `</div>`;
       }
 
-      // Status / Second Chance / Locked / Secret Bonus banners
+      // Revealed letter hints banner (main word only)
+      let hintsBanner = '';
+      if (!inBonus && Object.keys(w.revealedHints).length > 0 && currentStatus === 'idle') {
+        const parts = Object.entries(w.revealedHints).map(([idx, ch]) => `${Number(idx) + 1}-я буква: ${ch}`);
+        hintsBanner = `<div class="mb-2.5 px-3 py-1.5 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[11px] font-bold text-[#e0aaff] text-center">💡 Подсказка: ${parts.join(' · ')}</div>`;
+      }
+
+      // Status / Second Chance / Secret Bonus Banner
       let bannerHtml = '';
       if (!inBonus && w.status === 'won') {
         bannerHtml = `
-          <div class="mb-3 p-3.5 rounded-2xl bg-[#39ff14]/12 border border-[#39ff14]/45 text-center">
-            <div class="font-display font-bold text-sm text-[#39ff14]">✅ Пройдено! +150 IQ · Закрыто до 00:00</div>
-            <p class="text-[11px] text-slate-300 mt-1">Основная игра завершена. Хочешь открыть скрытое секретное слово дня (+100 IQ)?</p>
-            <div class="mt-2.5 flex flex-col gap-2">
-              <button onclick="unlockSecretWord()" class="w-full py-2.5 rounded-xl btn-purple text-xs font-bold">
-                ${state.vip ? '👑 Открыть секретное слово (VIP бесплатно)' : '🔒 Секретное слово дня (+100 IQ) · Видео AdsGram'}
+          <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/45 mb-3 text-center">
+            <div class="font-display font-bold text-sm text-[#39ff14]">✓ Слово дня разгадано!</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">Основной раунд закрыт до 00:00 UTC.</div>
+            ${w.bonusStatus === 'locked' ? `
+              <button onclick="unlockSecretWord()" class="mt-2.5 w-full py-2.5 rounded-xl btn-purple text-xs font-bold">
+                🔒 Открыть секретное слово (+120 IQ) · ${state.vip ? 'VIP Бесплатно' : '🎬 Видео'}
               </button>
-              <button onclick="closeGameView()" class="w-full py-2 rounded-xl bg-white/10 text-xs font-semibold text-white">Вернуться к играм</button>
-            </div>
+            ` : w.bonusStatus === 'idle' ? `
+              <button onclick="enterSecretWord()" class="mt-2.5 w-full py-2.5 rounded-xl btn-cyan text-xs font-bold">
+                🔒 Продолжить секретное слово
+              </button>
+            ` : `
+              <div class="mt-2 text-[11px] font-bold ${w.bonusStatus === 'won' ? 'text-[#39ff14]' : 'text-slate-400'}">
+                ${w.bonusStatus === 'won' ? '✓ Секретное слово тоже пройдено (+120 IQ)' : 'Секретный раунд завершён'}
+              </div>
+            `}
           </div>
         `;
       } else if (!inBonus && w.status === 'lost') {
-        const canSecondChance = w.secondChancesUsed < 2;
+        const canRetry = w.secondChancesUsed < 2;
         bannerHtml = `
-          <div class="mb-3 p-3.5 rounded-2xl glass-magenta text-center">
+          <div class="glass-magenta rounded-2xl p-3.5 mb-3 text-center">
             <div class="font-display font-bold text-sm text-[#ff85b8]">Попытки закончились</div>
-            <p class="text-[11px] text-slate-300 mt-1">Бесплатная попытка исчерпана. Переиграть бесплатно нельзя.</p>
-            ${canSecondChance ? `
-              <button onclick="wordleSecondChance()" class="mt-2.5 w-full py-2.5 rounded-xl ${state.vip ? 'btn-cyan' : 'btn-magenta'} text-xs font-bold">
-                ${state.vip ? '👑 Второй шанс (+2 строки) · Бесплатно (VIP)' : `▶ Второй шанс (+2 строки) · AdsGram (${w.secondChancesUsed}/2)`}
+            <div class="text-[11px] text-slate-300 mt-0.5">Лимит дня: 1 бесплатная попытка.</div>
+            ${canRetry ? `
+              <button onclick="wordleSecondChance()" class="mt-2.5 w-full py-2.5 rounded-xl btn-magenta text-xs font-bold">
+                🔄 Второй шанс (+2 строки) · ${state.vip ? 'VIP Бесплатно' : '🎬 Видео AdsGram'}
               </button>
-            ` : `<div class="mt-2 text-xs font-bold text-slate-400">Лимит вторых шансов на сегодня исчерпан (2/2)</div>`}
+            ` : `
+              <div class="mt-2 text-[11px] text-slate-400">Лимит вторых шансов на сегодня исчерпан (2/2).</div>
+            `}
           </div>
         `;
-      } else if (inBonus && w.bonusStatus === 'won') {
+      } else if (inBonus && w.bonusStatus !== 'idle') {
         bannerHtml = `
-          <div class="mb-3 p-3.5 rounded-2xl bg-[#9d4edd]/20 border border-[#9d4edd]/55 text-center">
-            <div class="font-display font-bold text-sm text-[#e0aaff]">🌟 Секретное слово разгадано! +100 IQ</div>
-            <button onclick="closeGameView()" class="mt-2.5 px-4 py-2 rounded-xl btn-cyan text-xs font-bold">К играм →</button>
-          </div>
-        `;
-      } else if (inBonus && w.bonusStatus === 'lost') {
-        bannerHtml = `
-          <div class="mb-3 p-3.5 rounded-2xl glass-magenta text-center">
-            <div class="font-display font-bold text-sm text-[#ff85b8]">Секретное слово не угадано</div>
-            <button onclick="closeGameView()" class="mt-2 px-4 py-2 rounded-xl bg-white/10 text-xs font-bold text-white">К играм</button>
+          <div class="glass-card rounded-2xl p-3.5 border ${w.bonusStatus === 'won' ? 'border-[#39ff14]/45' : 'border-[#ff2a85]/45'} mb-3 text-center">
+            <div class="font-display font-bold text-sm ${w.bonusStatus === 'won' ? 'text-[#39ff14]' : 'text-[#ff85b8]'}">
+              ${w.bonusStatus === 'won' ? '🎉 Секретное слово угадано! +120 IQ' : 'Секретный раунд не пройден'}
+            </div>
+            <button onclick="closeGameView()" class="mt-2.5 w-full py-2 rounded-xl btn-cyan text-xs font-bold">Вернуться к играм</button>
           </div>
         `;
       }
 
-      const hintsBanner = (!inBonus && w.revealedIndices.length > 0) ? `
-        <div class="mb-2.5 px-3 py-1.5 rounded-xl bg-[#00f0ff]/10 border border-[#00f0ff]/35 text-[11px] text-[#00f0ff] flex flex-wrap gap-2 justify-center">
-          <span>💡 Открыто:</span>
-          ${w.revealedIndices.map(i => `<span class="font-bold">${i + 1}-я «${WORDLE_MAIN_WORD[i]}»</span>`).join('')}
-        </div>
-      ` : '';
-
       container.innerHTML = `
-        <div class="flex items-center justify-between mb-3">
-          <button onclick="closeGameView()" class="px-3 py-1.5 rounded-xl glass-card text-xs font-semibold text-slate-200">← Назад</button>
-          <div class="text-center">
-            <div class="font-display font-bold text-sm text-white">${inBonus ? '🔒 Секретное слово' : '5 букв'}</div>
-            <div id="active-game-timer" class="text-[11px] font-mono text-[#00f0ff]">${formatTime(w.timeSec)}</div>
-          </div>
-          ${!inBonus && w.status === 'idle' ? `
-            <button onclick="wordleUseHint()" class="px-2.5 py-1.5 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[11px] font-bold text-[#e0aaff]">
-              💡 ${state.hints > 0 ? `(${state.hints})` : 'Видео'}
-            </button>
-          ` : '<div class="w-14"></div>'}
-        </div>
-
-        ${bannerHtml}
-        ${hintsBanner}
-
-        <div class="max-w-[280px] mx-auto space-y-1.5 mb-3.5">${gridHtml}</div>
-
-        ${currentStatus === 'idle' ? `
-          <div class="space-y-1.5">
-            ${RU_KEYBOARD.map(row => `
-              <div class="flex justify-center gap-1">
-                ${row.map(key => {
-                  const wide = key === 'ВВОД' || key === '⌫';
-                  const st = keyStates[key];
-                  let kCls = 'bg-slate-800/90 text-white border-white/10';
-                  if (st === 'correct') kCls = 'bg-[#39ff14]/25 text-[#39ff14] border-[#39ff14]/60';
-                  else if (st === 'present') kCls = 'bg-[#ffd700]/25 text-[#ffd700] border-[#ffd700]/60';
-                  else if (st === 'absent') kCls = 'bg-slate-950/90 text-slate-500 border-white/5';
-                  if (key === 'ВВОД') kCls = 'bg-[#00f0ff]/20 text-[#00f0ff] border-[#00f0ff]/50';
-                  return `<button onclick="handleWordleKey('${key}')" class="${wide ? 'px-2 text-[10px]' : 'flex-1 text-xs'} h-10 rounded-lg border font-bold flex items-center justify-center active:scale-90 transition ${kCls}">${key}</button>`;
-                }).join('')}
+        <div class="flex flex-col justify-between min-h-[calc(100dvh-132px)]">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <button onclick="closeGameView()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-200">← Назад</button>
+              <div class="text-center">
+                <div class="font-display font-bold text-base text-white">${inBonus ? '🔒 Секретное слово' : '5 букв'}</div>
+                <div id="active-game-timer" class="text-xs font-mono text-[#00f0ff]">${formatTime(w.timeSec)}</div>
               </div>
-            `).join('')}
+              ${!inBonus && w.status === 'idle' ? `
+                <button onclick="wordleUseHint()" class="px-3 py-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-xs font-bold text-[#e0aaff]">
+                  💡 ${state.hints > 0 ? `(${state.hints})` : 'Видео'}
+                </button>
+              ` : '<div class="w-16"></div>'}
+            </div>
+
+            ${bannerHtml}
+            ${hintsBanner}
+
+            <div class="w-full max-w-[336px] mx-auto space-y-2 my-3">${gridHtml}</div>
           </div>
-        ` : ''}
+
+          ${currentStatus === 'idle' ? `
+            <div class="-mx-2.5 pt-2 pb-1 space-y-2">
+              ${RU_KEYBOARD.map((row, rIdx) => `
+                <div class="flex justify-center ${rIdx === 2 ? 'gap-1' : 'gap-[3px]'}">
+                  ${row.map(key => {
+                    const isBack = key === '⌫';
+                    const st = keyStates[key];
+                    let kCls = 'bg-slate-800/95 text-white border-white/15';
+                    if (st === 'correct') kCls = 'bg-[#39ff14]/25 text-[#39ff14] border-[#39ff14]/65';
+                    else if (st === 'present') kCls = 'bg-[#ffd700]/25 text-[#ffd700] border-[#ffd700]/65';
+                    else if (st === 'absent') kCls = 'bg-slate-950/90 text-slate-500 border-white/5';
+                    if (isBack) kCls = 'bg-[#ff2a85]/18 text-[#ff85b8] border-[#ff2a85]/45';
+                    return `<button onclick="handleWordleKey('${key}')" class="${isBack ? 'w-[50px] shrink-0 text-lg' : 'flex-1 text-[15px]'} h-[50px] rounded-xl border font-bold flex items-center justify-center active:scale-90 transition ${kCls}">${key}</button>`;
+                  }).join('')}
+                </div>
+              `).join('')}
+
+              <button onclick="handleWordleKey('ВВОД')" class="w-full h-12 rounded-xl font-display font-bold text-sm tracking-wide transition ${wordleInput.length === 5 ? 'btn-cyan' : 'bg-[#00f0ff]/12 text-[#00f0ff]/80 border border-[#00f0ff]/35'}">
+                ПРОВЕРИТЬ СЛОВО
+              </button>
+            </div>
+          ` : ''}
+        </div>
       `;
     }
 
     function handleWordleKey(key) {
       const w = state.games.wordle;
-      const inBonus = w.status === 'won' && w.bonusUnlocked;
-      const curStatus = inBonus ? w.bonusStatus : w.status;
-      if (curStatus !== 'idle') return;
-      haptic('light');
-
-      let input = inBonus ? w.bonusInput : w.currentInput;
-      const guesses = inBonus ? w.bonusGuesses : w.guesses;
-      const secret = inBonus ? WORDLE_SECRET_WORD : WORDLE_MAIN_WORD;
-      const maxRows = inBonus ? 6 : w.maxRows;
+      const inBonus = wordleInBonus && w.bonusUnlocked;
+      const status = inBonus ? w.bonusStatus : w.status;
+      if (status !== 'idle') return;
 
       if (key === '⌫') {
-        input = input.slice(0, -1);
-      } else if (key === 'ВВОД') {
-        if (input.length < 5) {
-          const rowEl = document.getElementById(`wordle-row-${guesses.length}`);
-          if (rowEl) { rowEl.classList.add('animate-shake'); setTimeout(() => rowEl.classList.remove('animate-shake'), 350); }
-          showToast('Введите 5 букв', 'gold');
-          return;
+        if (wordleInput.length > 0) {
+          wordleInput = wordleInput.slice(0, -1);
+          haptic('light');
+          renderWordleGame(document.getElementById('main-content'));
         }
-        guesses.push(input);
-        const submitted = input;
-        input = '';
-
-        if (submitted === secret) {
-          haptic('success');
-          if (inBonus) {
-            w.bonusStatus = 'won';
-            state.iqToday += 100;
-            showToast('Секретное слово угадано! +100 IQ', 'lime');
-          } else {
-            w.status = 'won';
-            state.iqToday += 150;
-            showToast('Победа в «5 букв»! +150 IQ', 'lime');
-            checkPerfectDay();
-          }
-        } else if (guesses.length >= maxRows) {
-          haptic('error');
-          if (inBonus) w.bonusStatus = 'lost';
-          else w.status = 'lost';
-        }
-      } else if (input.length < 5 && /^[А-ЯЁ]$/.test(key)) {
-        input += key;
+        return;
       }
 
-      if (inBonus) w.bonusInput = input;
-      else w.currentInput = input;
+      if (key === 'ВВОД') {
+        if (wordleInput.length < 5) {
+          showToast('Введи слово из 5 букв', 'gold');
+          haptic('warning');
+          return;
+        }
+        const secret = inBonus ? WORDLE_SECRET_WORD : WORDLE_MAIN_WORD;
+        const guesses = inBonus ? w.bonusGuesses : w.guesses;
+        const maxRows = inBonus ? 6 : w.maxRows;
 
-      saveState();
-      renderWordleView(document.getElementById('main-content'));
+        guesses.push(wordleInput);
+        const submitted = wordleInput;
+        wordleInput = '';
+
+        if (submitted === secret) {
+          if (inBonus) {
+            w.bonusStatus = 'won';
+            state.iqToday += 120;
+            showToast('Секретное слово угадано! +120 IQ', 'lime');
+          } else {
+            w.status = 'won';
+            const reward = Math.round(150 * getStreakMultiplier());
+            state.iqToday += reward;
+            showToast(`Победа в «5 букв»! +${reward} IQ`, 'lime');
+            checkPerfectDay();
+          }
+          haptic('success');
+        } else if (guesses.length >= maxRows) {
+          if (inBonus) w.bonusStatus = 'lost';
+          else w.status = 'lost';
+          haptic('error');
+          showToast('Попытки закончились!', 'magenta');
+        } else {
+          haptic('medium');
+        }
+        saveState();
+        renderWordleGame(document.getElementById('main-content'));
+        return;
+      }
+
+      if (wordleInput.length < 5 && /^[А-ЯЁ]$/.test(key)) {
+        wordleInput += key;
+        haptic('light');
+        renderWordleGame(document.getElementById('main-content'));
+      }
     }
 
     function wordleUseHint() {
       const w = state.games.wordle;
-      if (w.status !== 'idle') return;
-      const available = [];
-      for (let i = 0; i < 5; i++) {
-        const solved = w.guesses.some(g => g[i] === WORDLE_MAIN_WORD[i]);
-        if (!solved && !w.revealedIndices.includes(i)) available.push(i);
-      }
-      if (!available.length) { showToast('Все буквы уже открыты', 'gold'); return; }
-
-      const grant = () => {
-        const pick = available[Math.floor(Math.random() * available.length)];
-        w.revealedIndices.push(pick);
+      const grantHint = () => {
+        const unguessed = [];
+        for (let i = 0; i < 5; i++) {
+          const alreadyCorrect = w.guesses.some(g => g[i] === WORDLE_MAIN_WORD[i]);
+          if (!alreadyCorrect && !w.revealedHints[i]) unguessed.push(i);
+        }
+        if (unguessed.length === 0) {
+          showToast('Все буквы уже известны!', 'cyan');
+          return;
+        }
+        const pick = unguessed[Math.floor(Math.random() * unguessed.length)];
+        w.revealedHints[pick] = WORDLE_MAIN_WORD[pick];
         saveState();
         showToast(`Открыта ${pick + 1}-я буква: «${WORDLE_MAIN_WORD[pick]}»`, 'cyan');
-        renderWordleView(document.getElementById('main-content'));
+        renderWordleGame(document.getElementById('main-content'));
       };
 
       if (state.hints > 0) {
         state.hints--;
-        grant();
+        grantHint();
       } else {
-        runAdsGramVideo('Открыть 1 букву', grant);
+        playAdsGramVideo('Подсказка: открыть 1 букву', grantHint);
       }
     }
 
     function wordleSecondChance() {
       const w = state.games.wordle;
-      if (w.status !== 'lost' || w.secondChancesUsed >= 2) return;
+      if (w.secondChancesUsed >= 2) return;
       const apply = () => {
         w.secondChancesUsed++;
         w.maxRows += 2;
         w.status = 'idle';
         saveState();
-        showToast('Второй шанс! Добавлено +2 строки', 'lime');
-        renderWordleView(document.getElementById('main-content'));
+        showToast('Добавлено +2 строки! Продолжай', 'cyan');
+        renderWordleGame(document.getElementById('main-content'));
       };
       if (state.vip) apply();
-      else runAdsGramVideo('Второй шанс (+2 строки)', apply);
+      else playAdsGramVideo('Второй шанс (+2 строки в «5 букв»)', apply);
     }
 
     function unlockSecretWord() {
       const w = state.games.wordle;
-      if (w.status !== 'won' || w.bonusUnlocked) return;
-      const openBonus = () => {
+      const apply = () => {
         w.bonusUnlocked = true;
         w.bonusStatus = 'idle';
+        wordleInBonus = true;
+        wordleInput = '';
         saveState();
-        showToast('Секретное слово дня открыто!', 'cyan');
-        renderWordleView(document.getElementById('main-content'));
+        showToast('Секретное слово открыто! Удачи', 'cyan');
+        renderWordleGame(document.getElementById('main-content'));
       };
-      if (state.vip) openBonus();
-      else runAdsGramVideo('Секретное слово дня (+100 IQ)', openBonus);
+      if (state.vip) apply();
+      else playAdsGramVideo('Доступ к секретному слову (+120 IQ)', apply);
     }
 
+    function enterSecretWord() {
+      wordleInBonus = true;
+      wordleInput = '';
+      renderWordleGame(document.getElementById('main-content'));
+    }
+
+    // Physical keyboard support for desktop testing
     window.addEventListener('keydown', (e) => {
       if (activeGame !== 'wordle') return;
-      if (!document.getElementById('modal-root').classList.contains('hidden')) return;
       if (e.key === 'Backspace') handleWordleKey('⌫');
       else if (e.key === 'Enter') handleWordleKey('ВВОД');
       else {
-        const ch = e.key.toUpperCase().replace('Ё', 'Е');
-        if (/^[А-Я]$/.test(ch)) handleWordleKey(ch);
+        const up = e.key.toUpperCase().replace('Ё', 'Е');
+        if (/^[А-Я]$/.test(up)) handleWordleKey(up);
       }
     });
 
     /*************************************************************************
-     * 8. GAME 2: «СВЯЗИ» (CONNECTIONS 4x4 + STRICT LIMITS)
+     * 9. GAME 2: «СВЯЗИ» (4x4 CONNECTIONS WITH STRICT LIVES)
      *************************************************************************/
-    function getConnectionsMaxLives() {
-      return (state.vip ? 5 : 4) + state.games.connections.bonusLives;
-    }
-
-    function renderConnectionsView(container) {
+    function renderConnectionsGame(container) {
       const c = state.games.connections;
-      const maxLives = getConnectionsMaxLives();
-      const livesLeft = Math.max(0, maxLives - c.mistakes);
-      const remaining = c.boardWords.filter(w => !c.solvedGroups.some(gid => CONNECTIONS_GROUPS.find(g => g.id === gid)?.words.includes(w)));
+      const maxLives = state.vip ? 5 : 4;
+      const solvedWords = new Set(
+        c.solvedGroups.flatMap(id => CONNECTIONS_GROUPS.find(g => g.id === id)?.words || [])
+      );
+      const remaining = c.boardOrder.filter(w => !solvedWords.has(w));
 
       let statusBanner = '';
       if (c.status === 'won') {
         statusBanner = `
-          <div class="mb-3 p-3.5 rounded-2xl bg-[#39ff14]/15 border border-[#39ff14]/45 text-center">
-            <div class="font-display font-bold text-sm text-[#39ff14]">✅ Пройдено! +200 IQ · Закрыто до 00:00</div>
-            <button onclick="closeGameView()" class="mt-2.5 px-4 py-2 rounded-xl btn-cyan text-xs font-bold">К играм →</button>
+          <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/45 mb-3 text-center">
+            <div class="font-display font-bold text-sm text-[#39ff14]">✓ Все 4 группы найдены!</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">Игра закрыта до 00:00 UTC.</div>
+            <button onclick="closeGameView()" class="mt-2.5 w-full py-2 rounded-xl btn-cyan text-xs font-bold">К остальным играм</button>
           </div>
         `;
       } else if (c.status === 'lost') {
         const canRetry = c.secondChancesUsed < 2;
         statusBanner = `
-          <div class="mb-3 p-3.5 rounded-2xl glass-magenta text-center">
+          <div class="glass-magenta rounded-2xl p-3.5 mb-3 text-center">
             <div class="font-display font-bold text-sm text-[#ff85b8]">Жизни закончились</div>
-            <p class="text-[11px] text-slate-300 mt-1">Переиграть бесплатно нельзя — используйте Второй шанс.</p>
+            <div class="text-[11px] text-slate-300 mt-0.5">Переиграть бесплатно нельзя — используй второй шанс.</div>
             ${canRetry ? `
-              <button onclick="connectionsSecondChance()" class="mt-2.5 w-full py-2.5 rounded-xl ${state.vip ? 'btn-cyan' : 'btn-magenta'} text-xs font-bold">
-                ${state.vip ? '👑 Второй шанс (+2 жизни) · Бесплатно (VIP)' : `▶ Второй шанс (+2 жизни) · AdsGram (${c.secondChancesUsed}/2)`}
+              <button onclick="connSecondChance()" class="mt-2.5 w-full py-2.5 rounded-xl btn-magenta text-xs font-bold">
+                🔄 Второй шанс (+2 жизни) · ${state.vip ? 'VIP Бесплатно' : '🎬 Видео AdsGram'}
               </button>
-            ` : `<div class="mt-2 text-xs font-bold text-slate-400">Лимит вторых шансов исчерпан (2/2)</div>`}
+            ` : `
+              <div class="mt-2 text-[11px] text-slate-400">Лимит вторых шансов на сегодня исчерпан (2/2).</div>
+            `}
           </div>
         `;
       }
 
       container.innerHTML = `
         <div class="flex items-center justify-between mb-3">
-          <button onclick="closeGameView()" class="px-3 py-1.5 rounded-xl glass-card text-xs font-semibold text-slate-200">← Назад</button>
+          <button onclick="closeGameView()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-200">← Назад</button>
           <div class="text-center">
-            <div class="font-display font-bold text-sm text-white">Связи 4×4</div>
-            <div id="active-game-timer" class="text-[11px] font-mono text-[#9d4edd]">${formatTime(c.timeSec)}</div>
+            <div class="font-display font-bold text-base text-white">Связи 4×4</div>
+            <div id="active-game-timer" class="text-xs font-mono text-[#00f0ff]">${formatTime(c.timeSec)}</div>
           </div>
           ${c.status === 'idle' ? `
-            <button onclick="connectionsHint()" class="px-2.5 py-1.5 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[11px] font-bold text-[#e0aaff]">
+            <button onclick="connUseHint()" class="px-3 py-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-xs font-bold text-[#e0aaff]">
               💡 ${state.hints > 0 ? `(${state.hints})` : 'Видео'}
             </button>
-          ` : '<div class="w-14"></div>'}
+          ` : '<div class="w-16"></div>'}
         </div>
+
+        <div class="text-center text-xs text-slate-400 mb-3">Объедини 16 слов в 4 скрытые группы по 4 слова</div>
 
         ${statusBanner}
 
         <!-- Solved Groups -->
-        <div class="space-y-2 mb-2.5">
-          ${c.solvedGroups.map(gid => {
-            const g = CONNECTIONS_GROUPS.find(x => x.id === gid);
+        <div class="space-y-2 mb-3">
+          ${c.solvedGroups.map(id => {
+            const g = CONNECTIONS_GROUPS.find(x => x.id === id);
             return `
-              <div class="rounded-2xl p-2.5 border text-center ${g.cls} animate-pop">
-                <div class="text-[10px] uppercase font-bold tracking-wider opacity-85">${g.level} · ${g.title}</div>
-                <div class="font-display font-bold text-xs mt-0.5">${g.words.join(' · ')}</div>
+              <div class="rounded-2xl p-3 border text-center animate-pop ${g.bg}">
+                <div class="font-display font-bold text-xs uppercase tracking-wider">${g.emoji} ${g.title} <span class="opacity-70">(${g.level})</span></div>
+                <div class="text-xs font-semibold mt-0.5 text-white">${g.words.join(' · ')}</div>
               </div>
             `;
           }).join('')}
@@ -1227,7 +1301,7 @@
 
         <!-- 4x4 Grid -->
         ${remaining.length > 0 ? `
-          <div id="conn-grid" class="grid grid-cols-4 gap-1.5 mb-3.5">
+          <div id="conn-grid" class="-mx-1 grid grid-cols-4 gap-1.5 mb-3.5">
             ${remaining.map(word => {
               const sel = c.selected.includes(word);
               const hinted = c.hintWords.includes(word);
@@ -1235,7 +1309,7 @@
               if (sel) cls = 'bg-[#00f0ff]/20 border-[#00f0ff] text-[#00f0ff] shadow-[0_0_12px_rgba(0,240,255,0.3)] scale-[0.97]';
               else if (hinted) cls = 'bg-[#9d4edd]/25 border-[#9d4edd] text-[#e0aaff]';
               return `
-                <button onclick="toggleConnWord('${word}')" ${c.status !== 'idle' ? 'disabled' : ''} class="h-14 px-1 rounded-xl border text-[10px] font-bold leading-tight flex items-center justify-center text-center break-words transition ${cls}">
+                <button onclick="toggleConnWord('${word}')" ${c.status !== 'idle' ? 'disabled' : ''} class="h-16 px-1 rounded-xl border text-[11px] font-bold leading-tight flex items-center justify-center text-center break-words transition ${cls}">
                   ${word}
                 </button>
               `;
@@ -1243,21 +1317,21 @@
           </div>
         ` : ''}
 
-        <!-- Lives -->
-        <div class="flex items-center justify-center gap-2 mb-3.5">
-          <span class="text-xs text-slate-400">Жизни:</span>
-          <div class="flex gap-1.5">
-            ${Array.from({ length: maxLives }, (_, i) => `
-              <span class="w-3 h-3 rounded-full ${i < livesLeft ? 'bg-[#39ff14] shadow-[0_0_8px_#39ff14]' : 'bg-slate-800 border border-white/10'}"></span>
-            `).join('')}
-          </div>
-        </div>
-
+        <!-- Lives & Action Buttons -->
         ${c.status === 'idle' ? `
+          <div class="flex items-center justify-center gap-2 mb-3.5">
+            <span class="text-xs text-slate-400">Попытки:</span>
+            <div class="flex items-center gap-1.5">
+              ${Array.from({ length: maxLives }).map((_, i) => `
+                <span class="w-3 h-3 rounded-full ${i < c.mistakesLeft ? 'bg-[#ff2a85] shadow-[0_0_8px_#ff2a85]' : 'bg-white/10'}"></span>
+              `).join('')}
+            </div>
+          </div>
+
           <div class="grid grid-cols-3 gap-2">
-            <button onclick="shuffleConn()" class="py-2.5 rounded-xl glass-card text-xs font-semibold text-slate-200">Перемешать</button>
-            <button onclick="deselectConn()" class="py-2.5 rounded-xl glass-card text-xs font-semibold text-slate-200">Сбросить</button>
-            <button onclick="submitConn()" ${c.selected.length !== 4 ? 'disabled' : ''} class="py-2.5 rounded-xl text-xs font-bold ${c.selected.length === 4 ? 'btn-cyan' : 'bg-white/10 text-slate-500 cursor-not-allowed'}">Проверить</button>
+            <button onclick="shuffleConnBoard()" class="py-3 rounded-xl glass-card text-xs font-bold text-slate-200 active:scale-95 transition">Перемешать</button>
+            <button onclick="clearConnSel()" class="py-3 rounded-xl glass-card text-xs font-bold text-slate-200 active:scale-95 transition">Сбросить</button>
+            <button onclick="submitConnGuess()" class="py-3 rounded-xl text-xs font-bold transition ${c.selected.length === 4 ? 'btn-cyan' : 'bg-white/10 text-slate-400'}">Проверить</button>
           </div>
         ` : ''}
       `;
@@ -1266,151 +1340,187 @@
     function toggleConnWord(word) {
       const c = state.games.connections;
       if (c.status !== 'idle') return;
-      haptic('light');
       const idx = c.selected.indexOf(word);
-      if (idx >= 0) c.selected.splice(idx, 1);
-      else if (c.selected.length < 4) c.selected.push(word);
-      renderConnectionsView(document.getElementById('main-content'));
-    }
-
-    function shuffleConn() {
-      state.games.connections.boardWords.sort(() => Math.random() - 0.5);
-      renderConnectionsView(document.getElementById('main-content'));
-    }
-
-    function deselectConn() {
-      state.games.connections.selected = [];
-      renderConnectionsView(document.getElementById('main-content'));
-    }
-
-    function submitConn() {
-      const c = state.games.connections;
-      if (c.selected.length !== 4 || c.status !== 'idle') return;
-
-      c.history.push(c.selected.map(w => CONNECTIONS_GROUPS.find(g => g.words.includes(w))?.emoji || '⬜'));
-
-      let matched = null;
-      let oneAway = false;
-      for (const g of CONNECTIONS_GROUPS) {
-        if (c.solvedGroups.includes(g.id)) continue;
-        const count = c.selected.filter(w => g.words.includes(w)).length;
-        if (count === 4) { matched = g; break; }
-        if (count === 3) oneAway = true;
+      if (idx >= 0) {
+        c.selected.splice(idx, 1);
+      } else if (c.selected.length < 4) {
+        c.selected.push(word);
+      } else {
+        showToast('Можно выбрать ровно 4 слова', 'gold');
+        return;
       }
+      haptic('light');
+      renderConnectionsGame(document.getElementById('main-content'));
+    }
+
+    function shuffleConnBoard() {
+      state.games.connections.boardOrder = shuffleArray(state.games.connections.boardOrder);
+      haptic('light');
+      renderConnectionsGame(document.getElementById('main-content'));
+    }
+
+    function clearConnSel() {
+      state.games.connections.selected = [];
+      haptic('light');
+      renderConnectionsGame(document.getElementById('main-content'));
+    }
+
+    function submitConnGuess() {
+      const c = state.games.connections;
+      if (c.status !== 'idle' || c.selected.length !== 4) {
+        showToast('Выбери 4 слова для проверки', 'gold');
+        return;
+      }
+
+      const rowEmojis = c.selected.map(w => CONNECTIONS_GROUPS.find(g => g.words.includes(w))?.emoji || '⬜').join('');
+      c.guessHistory.push(rowEmojis);
+
+      // Check exact group match
+      const matched = CONNECTIONS_GROUPS.find(g =>
+        !c.solvedGroups.includes(g.id) && c.selected.every(w => g.words.includes(w))
+      );
 
       if (matched) {
-        haptic('success');
         c.solvedGroups.push(matched.id);
         c.selected = [];
-        c.hintWords = c.hintWords.filter(w => !matched.words.includes(w));
-        if (c.solvedGroups.length === 4) {
+        c.hintWords = [];
+        haptic('success');
+        if (c.solvedGroups.length === CONNECTIONS_GROUPS.length) {
           c.status = 'won';
-          state.iqToday += 200;
-          showToast('Все 4 связи найдены! +200 IQ', 'lime');
+          const reward = Math.round(200 * getStreakMultiplier());
+          state.iqToday += reward;
+          showToast(`Все группы найдены! +${reward} IQ`, 'lime');
           checkPerfectDay();
         } else {
-          showToast(`Верно! ${matched.title}`, 'lime');
+          showToast(`Найдена группа «${matched.title}»!`, 'cyan');
         }
       } else {
+        // Check 3 out of 4
+        const almost = CONNECTIONS_GROUPS.some(g =>
+          !c.solvedGroups.includes(g.id) && c.selected.filter(w => g.words.includes(w)).length === 3
+        );
+        c.mistakesLeft = Math.max(0, c.mistakesLeft - 1);
         haptic('error');
-        c.mistakes++;
+
         const grid = document.getElementById('conn-grid');
-        if (grid) { grid.classList.add('animate-shake'); setTimeout(() => grid.classList.remove('animate-shake'), 350); }
-        if (c.mistakes >= getConnectionsMaxLives()) {
+        if (grid) {
+          grid.classList.add('animate-shake');
+          setTimeout(() => grid.classList.remove('animate-shake'), 380);
+        }
+
+        if (c.mistakesLeft === 0) {
           c.status = 'lost';
           c.selected = [];
-          showToast('Жизни закончились! Доступен Второй шанс', 'magenta');
-        } else if (oneAway) {
+          showToast('Жизни закончились! Возьми второй шанс', 'magenta');
+        } else if (almost) {
           showToast('Почти! 3 из 4 верны', 'gold');
         } else {
-          showToast('Неверная группа', 'magenta');
+          showToast(`Неверная комбинация · осталось ${c.mistakesLeft}`, 'magenta');
         }
       }
+
       saveState();
-      renderConnectionsView(document.getElementById('main-content'));
+      renderConnectionsGame(document.getElementById('main-content'));
     }
 
-    function connectionsHint() {
+    function connUseHint() {
       const c = state.games.connections;
-      if (c.status !== 'idle') return;
-      const unsolved = CONNECTIONS_GROUPS.find(g => !c.solvedGroups.includes(g.id));
-      if (!unsolved) return;
       const grant = () => {
-        c.hintWords = [unsolved.words[0], unsolved.words[1]];
+        const unsolved = CONNECTIONS_GROUPS.find(g => !c.solvedGroups.includes(g.id));
+        if (!unsolved) return;
+        c.hintWords = unsolved.words.slice(0, 2);
         saveState();
-        showToast('Подсвечены 2 слова одной категории!', 'cyan');
-        renderConnectionsView(document.getElementById('main-content'));
+        showToast('Подсвечены 2 слова из одной группы!', 'cyan');
+        renderConnectionsGame(document.getElementById('main-content'));
       };
-      if (state.hints > 0) { state.hints--; grant(); }
-      else runAdsGramVideo('Подсветить 2 слова', grant);
+      if (state.hints > 0) {
+        state.hints--;
+        grant();
+      } else {
+        playAdsGramVideo('Подсказка: подсветить 2 слова в «Связях»', grant);
+      }
     }
 
-    function connectionsSecondChance() {
+    function connSecondChance() {
       const c = state.games.connections;
-      if (c.status !== 'lost' || c.secondChancesUsed >= 2) return;
+      if (c.secondChancesUsed >= 2) return;
       const apply = () => {
         c.secondChancesUsed++;
-        c.bonusLives += 2;
+        c.mistakesLeft = 2;
         c.status = 'idle';
         saveState();
-        showToast('Второй шанс! +2 жизни', 'lime');
-        renderConnectionsView(document.getElementById('main-content'));
+        showToast('Выдано +2 жизни! Продолжай', 'cyan');
+        renderConnectionsGame(document.getElementById('main-content'));
       };
       if (state.vip) apply();
-      else runAdsGramVideo('Второй шанс (+2 жизни)', apply);
+      else playAdsGramVideo('Второй шанс (+2 жизни в «Связях»)', apply);
     }
 
     /*************************************************************************
-     * 9. GAME 3: «ОДИН ПУТЬ» (6x6 ZIP WITH BRIGHT NEON LASER BARRIERS)
+     * 10. GAME 3: «ОДИН ПУТЬ» 6x6 WITH RED LASER BARRIERS (DEDICATED TOP SVG)
      *************************************************************************/
-    function renderZipView(container) {
-      const z = state.games.zip;
-      const svgPoints = z.path.map(([r, c]) => `${c * 100 + 50},${r * 100 + 50}`).join(' ');
+    function hasWallBetween(r1, c1, r2, c2) {
+      return ZIP_WALLS.findIndex(([a, b, c, d]) =>
+        (a === r1 && b === c1 && c === r2 && d === c2) ||
+        (a === r2 && b === c2 && c === r1 && d === c1)
+      );
+    }
 
-      // Build 13 unmistakable red/magenta laser barrier bars right on exact 100x100 cell boundaries
-      const wallLines = ZIP_WALLS.map(([[r1, c1], [r2, c2]], idx) => {
+    function renderZipGame(container) {
+      const z = state.games.zip;
+      const pathSet = new Map();
+      z.path.forEach(([r, c], idx) => pathSet.set(`${r},${c}`, idx));
+
+      // Build polyline points in 0..600 coordinate space (100 units per cell)
+      const polyPoints = z.path.map(([r, c]) => `${c * 100 + 50},${r * 100 + 50}`).join(' ');
+
+      // Build SVG red laser walls in 0..600 space
+      const wallsSvg = ZIP_WALLS.map(([r1, c1, r2, c2], wIdx) => {
         let x1, y1, x2, y2;
         if (r1 === r2) {
-          // Vertical wall between (r,c) and (r,c+1)
-          const cMax = Math.max(c1, c2);
-          x1 = x2 = cMax * 100;
-          y1 = r1 * 100 + 6;
-          y2 = (r1 + 1) * 100 - 6;
+          // Vertical wall between col min and max
+          const colEdge = Math.max(c1, c2) * 100;
+          x1 = colEdge; x2 = colEdge;
+          y1 = r1 * 100 + 8; y2 = (r1 + 1) * 100 - 8;
         } else {
-          // Horizontal wall between (r,c) and (r+1,c)
-          const rMax = Math.max(r1, r2);
-          y1 = y2 = rMax * 100;
-          x1 = c1 * 100 + 6;
-          x2 = (c1 + 1) * 100 - 6;
+          // Horizontal wall between row min and max
+          const rowEdge = Math.max(r1, r2) * 100;
+          y1 = rowEdge; y2 = rowEdge;
+          x1 = c1 * 100 + 8; x2 = (c1 + 1) * 100 - 8;
         }
         return `
-          <g id="zip-wall-${idx}">
-            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff2a5f" stroke-width="14" stroke-linecap="round" opacity="0.35" />
-            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff3366" stroke-width="7" stroke-linecap="round" />
-            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffd6e0" stroke-width="2.5" stroke-linecap="round" />
-            <circle cx="${x1}" cy="${y1}" r="5.5" fill="#ff3366" stroke="#ffd6e0" stroke-width="1.5" />
-            <circle cx="${x2}" cy="${y2}" r="5.5" fill="#ff3366" stroke="#ffd6e0" stroke-width="1.5" />
+          <g id="zip-wall-${wIdx}">
+            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff2a85" stroke-width="14" stroke-linecap="round" opacity="0.32" />
+            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff2a85" stroke-width="7" stroke-linecap="round" />
+            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffd6e7" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="${x1}" cy="${y1}" r="5.5" fill="#ff2a85" stroke="#ffffff" stroke-width="1.5" />
+            <circle cx="${x2}" cy="${y2}" r="5.5" fill="#ff2a85" stroke="#ffffff" stroke-width="1.5" />
           </g>
         `;
       }).join('');
 
       let cellsHtml = '';
-      for (let r = 0; r < 6; r++) {
-        for (let c = 0; c < 6; c++) {
-          const cp = ZIP_CHECKPOINTS[`${r},${c}`];
-          const pIdx = z.path.findIndex(([pr, pc]) => pr === r && pc === c);
-          const visited = pIdx !== -1;
-          const isHead = pIdx === z.path.length - 1;
-          let cls = 'bg-[#0E1426]/95 border-white/10';
-          if (visited) cls = 'bg-[#00f0ff]/16 border-[#00f0ff]/35';
-          if (isHead) cls = 'bg-[#00f0ff]/30 border-[#00f0ff] shadow-[inset_0_0_14px_rgba(0,240,255,0.45)]';
-
+      for (let r = 0; r < ZIP_SIZE; r++) {
+        for (let c = 0; c < ZIP_SIZE; c++) {
+          const key = `${r},${c}`;
+          const pIdx = pathSet.get(key);
+          const inPath = pIdx !== undefined;
+          const isHead = inPath && pIdx === z.path.length - 1;
+          const cp = ZIP_CHECKPOINTS[key];
           cellsHtml += `
-            <div data-r="${r}" data-c="${c}" class="zip-cell relative aspect-square border flex items-center justify-center ${cls}">
+            <div data-r="${r}" data-c="${c}" class="zip-cell relative flex items-center justify-center rounded-lg border transition-colors ${
+              inPath
+                ? 'bg-[#00f0ff]/14 border-[#00f0ff]/30'
+                : 'bg-[#0E1426]/90 border-white/8'
+            }">
               ${cp ? `
-                <div class="z-20 w-7 h-7 rounded-full flex items-center justify-center font-display font-bold text-xs ${
-                  visited ? 'bg-[#00f0ff] text-[#070913] shadow-[0_0_12px_#00f0ff]' : 'bg-slate-800 text-white border border-white/40'
+                <div class="w-7 h-7 rounded-full flex items-center justify-center font-display font-bold text-xs z-20 ${
+                  inPath
+                    ? 'bg-[#00f0ff] text-[#070913] shadow-[0_0_14px_#00f0ff]'
+                    : 'bg-[#1a223b] text-white border-2 border-[#9d4edd] shadow-[0_0_10px_rgba(157,78,221,0.5)]'
                 }">${cp}</div>
+              ` : isHead ? `
+                <div class="w-3.5 h-3.5 rounded-full bg-[#39ff14] shadow-[0_0_12px_#39ff14] z-20"></div>
               ` : ''}
             </div>
           `;
@@ -1418,66 +1528,64 @@
       }
 
       container.innerHTML = `
-        <div class="flex items-center justify-between mb-2">
-          <button onclick="closeGameView()" class="px-3 py-1.5 rounded-xl glass-card text-xs font-semibold text-slate-200">← Назад</button>
+        <div class="flex items-center justify-between mb-2.5">
+          <button onclick="closeGameView()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-200">← Назад</button>
           <div class="text-center">
-            <div class="font-display font-bold text-sm text-white">Один путь 6×6</div>
-            <div id="active-game-timer" class="text-[11px] font-mono ${z.timeSec < 40 ? 'text-[#39ff14]' : 'text-[#00f0ff]'}">${formatTime(z.timeSec)}</div>
+            <div class="font-display font-bold text-base text-white">Один путь 6×6</div>
+            <div id="active-game-timer" class="text-xs font-mono text-[#00f0ff]">${formatTime(z.timeSec)}</div>
           </div>
           ${z.status === 'idle' ? `
-            <button onclick="zipUseHint()" class="px-2.5 py-1.5 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[11px] font-bold text-[#e0aaff]">
-              💡 +4 ${state.hints > 0 ? `(${state.hints})` : 'Видео'}
+            <button onclick="zipUseHint()" class="px-3 py-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-xs font-bold text-[#e0aaff]">
+              💡 +3 шага
             </button>
-          ` : '<div class="w-14"></div>'}
+          ` : '<div class="w-16"></div>'}
         </div>
 
-        <div class="flex items-center justify-between text-[11px] mb-2 px-1">
-          <span class="px-2 py-0.5 rounded-full bg-[#ffd700]/15 border border-[#ffd700]/40 text-[#ffd700] font-bold">⚡ &lt; 40 сек: +50% IQ</span>
-          <span class="font-bold text-[#00f0ff]">Клеток: ${z.path.length}/36</span>
+        <div class="flex items-center justify-between text-[11px] mb-2.5 px-1">
+          <span class="text-slate-300">От <b class="text-[#00f0ff]">1</b> до <b class="text-[#00f0ff]">6</b> через все клетки</span>
+          <span class="font-mono font-bold ${z.path.length === 36 ? 'text-[#39ff14]' : 'text-[#00f0ff]'}">${z.path.length} / 36</span>
         </div>
 
-        <!-- Clear Barrier Legend -->
-        <div class="mb-2.5 px-3 py-1.5 rounded-xl bg-[#ff2a5f]/12 border border-[#ff2a5f]/40 text-center text-[11px] font-bold text-[#ffd6e0]">
-          🔴 Красные лазеры — барьеры (пересекать нельзя)
-        </div>
+        ${z.status === 'won' ? `
+          <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/45 mb-3 text-center">
+            <div class="font-display font-bold text-sm text-[#39ff14]">⚡ Лабиринт пройден за ${formatTime(z.timeSec)}!</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">${z.speedBonusWon ? 'Получен спидран-бонус +50% IQ!' : 'Уровень закрыт до 00:00 UTC.'}</div>
+            <button onclick="closeGameView()" class="mt-2.5 w-full py-2 rounded-xl btn-cyan text-xs font-bold">К остальным играм</button>
+          </div>
+        ` : `
+          <div class="mb-2.5 px-3 py-1.5 rounded-xl bg-[#ff2a85]/12 border border-[#ff2a85]/35 text-[11px] text-[#ff9ec7] flex items-center justify-between">
+            <span>🔴 Красные лазеры — непроходимые стены</span>
+            <span class="text-[#ffd700] font-bold">&lt;40с = +50%</span>
+          </div>
+        `}
 
-        <!-- 6x6 Board: exact 600x600 alignment with zero gap drift -->
-        <div id="zip-board" class="relative w-full max-w-[340px] mx-auto aspect-square rounded-2xl overflow-hidden glass-card border-2 border-[#00f0ff]/35 shadow-[0_0_24px_rgba(0,240,255,0.12)] mb-3.5">
-          <!-- Layer 1: 6x6 Grid Cells -->
-          <div class="grid grid-cols-6 grid-rows-6 w-full h-full relative z-10">
+        <!-- 6x6 Interactive Board -->
+        <div id="zip-board" class="relative w-full max-w-[360px] aspect-square mx-auto rounded-2xl p-1.5 bg-[#060913] border border-[#00f0ff]/30 shadow-[0_0_28px_rgba(0,240,255,0.12)] mb-3.5">
+          <!-- Cells Grid -->
+          <div class="grid grid-cols-6 grid-rows-6 gap-1 w-full h-full relative z-10">
             ${cellsHtml}
           </div>
 
-          <!-- Layer 2: Player Neon Cyan Path (z-15) -->
-          <svg viewBox="0 0 600 600" class="absolute inset-0 w-full h-full pointer-events-none z-[15]">
-            <defs>
-              <filter id="pathGlow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="5" result="b" />
-                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-              </filter>
-            </defs>
-            ${z.path.length > 1 ? `<polyline points="${svgPoints}" fill="none" stroke="#00f0ff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" filter="url(#pathGlow)" opacity="0.88" />` : ''}
+          <!-- Path Glow SVG Layer -->
+          <svg viewBox="0 0 600 600" class="absolute inset-1.5 w-[calc(100%-12px)] h-[calc(100%-12px)] pointer-events-none z-15">
+            ${z.path.length > 1 ? `
+              <polyline points="${polyPoints}" fill="none" stroke="#00f0ff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" opacity="0.22" />
+              <polyline points="${polyPoints}" fill="none" stroke="#00f0ff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+            ` : ''}
           </svg>
 
-          <!-- Layer 3: Dedicated Top Barrier Wall SVG Layer (z-30) -->
-          <svg viewBox="0 0 600 600" class="absolute inset-0 w-full h-full pointer-events-none z-30">
-            ${wallLines}
+          <!-- Top Laser Barriers SVG Layer -->
+          <svg viewBox="0 0 600 600" class="absolute inset-1.5 w-[calc(100%-12px)] h-[calc(100%-12px)] pointer-events-none z-30">
+            ${wallsSvg}
           </svg>
         </div>
 
-        <p class="text-[11px] text-center text-slate-400 mb-3">Ведите линию от 1 до 6 через все 36 клеток. Назад — потяните по своему пути.</p>
-
-        ${z.status === 'won' ? `
-          <div class="p-3.5 rounded-2xl bg-[#39ff14]/15 border border-[#39ff14]/45 text-center">
-            <div class="font-display font-bold text-sm text-[#39ff14]">✅ Пройдено за ${formatTime(z.timeSec)}! ${z.speedBonusWon ? '+225 IQ (спид-бонус!)' : '+150 IQ'}</div>
-            <button onclick="closeGameView()" class="mt-2.5 px-4 py-2 rounded-xl btn-cyan text-xs font-bold">К играм →</button>
+        ${z.status === 'idle' ? `
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="zipStepBack()" class="py-3 rounded-xl glass-card text-xs font-bold text-slate-200 active:scale-95 transition">↶ Шаг назад</button>
+            <button onclick="zipReset()" class="py-3 rounded-xl glass-card text-xs font-bold text-[#ff85b8] border border-[#ff2a85]/35 active:scale-95 transition">Сбросить путь</button>
           </div>
-        ` : `
-          <div class="grid grid-cols-2 gap-2 max-w-[340px] mx-auto">
-            <button onclick="zipUndo()" class="py-2.5 rounded-xl glass-card text-xs font-semibold text-slate-200">↩ Шаг назад</button>
-            <button onclick="zipReset()" class="py-2.5 rounded-xl glass-card text-xs font-semibold text-slate-200">🔄 Сбросить путь</button>
-          </div>
-        `}
+        ` : ''}
       `;
 
       bindZipEvents();
@@ -1486,392 +1594,346 @@
     function bindZipEvents() {
       const board = document.getElementById('zip-board');
       if (!board) return;
-      const cellAt = (x, y) => {
-        const el = document.elementFromPoint(x, y)?.closest?.('.zip-cell');
-        return el ? [parseInt(el.dataset.r, 10), parseInt(el.dataset.c, 10)] : null;
+
+      const getCellFromPoint = (x, y) => {
+        const el = document.elementFromPoint(x, y);
+        const cell = el?.closest?.('.zip-cell');
+        if (!cell) return null;
+        return [Number(cell.dataset.r), Number(cell.dataset.c)];
       };
+
       board.onpointerdown = (e) => {
         if (state.games.zip.status !== 'idle') return;
-        const pos = cellAt(e.clientX, e.clientY);
-        if (!pos) return;
-        zipIsDrawing = true;
-        try { board.setPointerCapture(e.pointerId); } catch (err) {}
-        handleZipMove(pos[0], pos[1], true);
+        isZipDragging = true;
+        const pos = getCellFromPoint(e.clientX, e.clientY);
+        if (pos) handleZipMove(pos[0], pos[1]);
       };
+
       board.onpointermove = (e) => {
-        if (!zipIsDrawing || state.games.zip.status !== 'idle') return;
-        const pos = cellAt(e.clientX, e.clientY);
-        if (pos) handleZipMove(pos[0], pos[1], false);
+        if (!isZipDragging || state.games.zip.status !== 'idle') return;
+        const pos = getCellFromPoint(e.clientX, e.clientY);
+        if (pos) handleZipMove(pos[0], pos[1]);
       };
-      const end = () => { zipIsDrawing = false; };
-      board.onpointerup = end;
-      board.onpointercancel = end;
+
+      window.onpointerup = () => { isZipDragging = false; };
+      window.onpointercancel = () => { isZipDragging = false; };
     }
 
-    let lastZipWallHitAt = 0;
-
-    function handleZipMove(r, c, isTap) {
+    function handleZipMove(r, c) {
       const z = state.games.zip;
       if (z.status !== 'idle') return;
-      if (!z.started) z.started = true;
 
       const path = z.path;
+      const head = path[path.length - 1];
+      if (head[0] === r && head[1] === c) return;
+
+      // Backtrack if stepping onto an existing cell in path
       const existingIdx = path.findIndex(([pr, pc]) => pr === r && pc === c);
-
-      // Backtrack when dragging or tapping on an earlier cell in the path
       if (existingIdx !== -1) {
-        if (existingIdx < path.length - 1) {
-          z.path = path.slice(0, existingIdx + 1);
-          haptic('light');
-          renderZipView(document.getElementById('main-content'));
+        z.path = path.slice(0, existingIdx + 1);
+        haptic('light');
+        renderZipGame(document.getElementById('main-content'));
+        return;
+      }
+
+      // Must be orthogonal neighbor
+      const dist = Math.abs(head[0] - r) + Math.abs(head[1] - c);
+      if (dist !== 1) return;
+
+      // Check red laser barrier
+      const wallIdx = hasWallBetween(head[0], head[1], r, c);
+      if (wallIdx !== -1) {
+        haptic('error');
+        const wallEl = document.getElementById(`zip-wall-${wallIdx}`);
+        const boardEl = document.getElementById('zip-board');
+        if (wallEl) {
+          wallEl.classList.add('wall-flash');
+          setTimeout(() => wallEl.classList.remove('wall-flash'), 380);
+        }
+        if (boardEl) {
+          boardEl.classList.add('animate-shake');
+          setTimeout(() => boardEl.classList.remove('animate-shake'), 350);
         }
         return;
       }
 
-      const [hr, hc] = path[path.length - 1];
-      if (Math.abs(hr - r) + Math.abs(hc - c) !== 1) return;
-
-      // Barrier wall check with flash + subtle board shake (throttled for smooth drag)
-      if (hasWallBetween(hr, hc, r, c)) {
-        const now = Date.now();
-        if (isTap || now - lastZipWallHitAt > 380) {
-          lastZipWallHitAt = now;
-          const wallIdx = getWallIndexBetween(hr, hc, r, c);
-          const wallEl = document.getElementById(`zip-wall-${wallIdx}`);
-          if (wallEl) {
-            wallEl.classList.remove('wall-flash');
-            void wallEl.offsetWidth;
-            wallEl.classList.add('wall-flash');
-          }
-          const boardEl = document.getElementById('zip-board');
-          if (boardEl) {
-            boardEl.classList.remove('animate-shake');
-            void boardEl.offsetWidth;
-            boardEl.classList.add('animate-shake');
-          }
+      // Enforce strict checkpoint order 1 -> 2 -> 3 -> 4 -> 5 -> 6
+      const targetCp = ZIP_CHECKPOINTS[`${r},${c}`];
+      if (targetCp) {
+        let highestVisited = 1;
+        path.forEach(([pr, pc]) => {
+          const cp = ZIP_CHECKPOINTS[`${pr},${pc}`];
+          if (cp && cp > highestVisited) highestVisited = cp;
+        });
+        if (targetCp !== highestVisited + 1) {
           haptic('warning');
-          showToast('Барьер! Обходи красную стену', 'magenta');
+          showToast(`Сначала пройди точку ${highestVisited + 1}!`, 'gold');
+          return;
         }
-        return;
-      }
-
-      // Ascending checkpoint enforcement
-      const cp = ZIP_CHECKPOINTS[`${r},${c}`];
-      if (cp) {
-        let maxCp = 0;
-        for (const [pr, pc] of path) {
-          const v = ZIP_CHECKPOINTS[`${pr},${pc}`];
-          if (v && v > maxCp) maxCp = v;
-        }
-        if (cp !== maxCp + 1) {
-          if (isTap) showToast(`Сначала пройдите точку ${maxCp + 1}`, 'gold');
+        if (targetCp === ZIP_MAX_CP && path.length < 35) {
+          haptic('warning');
+          showToast('Точка 6 должна быть последней (36/36)!', 'gold');
           return;
         }
       }
 
-      z.path.push([r, c]);
+      path.push([r, c]);
       haptic('light');
 
-      // Win condition: all 36 cells filled ending at checkpoint 6
-      if (z.path.length === 36 && ZIP_CHECKPOINTS[`${r},${c}`] === 6) {
+      // Check victory
+      if (path.length === 36 && targetCp === ZIP_MAX_CP) {
         z.status = 'won';
-        zipIsDrawing = false;
-        haptic('success');
-        const fast = z.timeSec < 40;
-        z.speedBonusWon = fast;
-        const reward = fast ? 225 : 150;
+        isZipDragging = false;
+        const speedBonus = z.timeSec <= 40;
+        z.speedBonusWon = speedBonus;
+        const base = speedBonus ? Math.round(150 * 1.5) : 150;
+        const reward = Math.round(base * getStreakMultiplier());
         state.iqToday += reward;
-        showToast(fast ? `⚡ Спид-бонус! +225 IQ` : `Один путь пройден! +150 IQ`, 'lime');
+        haptic('success');
+        showToast(speedBonus ? `⚡ Спидран! +${reward} IQ (+50%)` : `Путь пройден! +${reward} IQ`, 'lime');
         checkPerfectDay();
         saveState();
       }
-      renderZipView(document.getElementById('main-content'));
+
+      renderZipGame(document.getElementById('main-content'));
     }
 
-    function zipUndo() {
+    function zipStepBack() {
       const z = state.games.zip;
-      if (z.status === 'idle' && z.path.length > 1) {
+      if (z.path.length > 1) {
         z.path.pop();
-        renderZipView(document.getElementById('main-content'));
+        haptic('light');
+        renderZipGame(document.getElementById('main-content'));
       }
     }
 
     function zipReset() {
-      const z = state.games.zip;
-      if (z.status !== 'idle') return;
-      z.path = [[0, 0]];
-      renderZipView(document.getElementById('main-content'));
+      state.games.zip.path = [[0, 0]];
+      haptic('medium');
+      renderZipGame(document.getElementById('main-content'));
     }
 
     function zipUseHint() {
       const z = state.games.zip;
-      if (z.status !== 'idle') return;
       const grant = () => {
-        if (!z.started) z.started = true;
+        // Find longest valid prefix matching ZIP_SOLUTION
         let matchLen = 0;
-        for (let i = 0; i < z.path.length; i++) {
-          if (z.path[i][0] === ZIP_SOLUTION[i][0] && z.path[i][1] === ZIP_SOLUTION[i][1]) matchLen++;
-          else break;
+        while (
+          matchLen < z.path.length &&
+          matchLen < ZIP_SOLUTION.length &&
+          z.path[matchLen][0] === ZIP_SOLUTION[matchLen][0] &&
+          z.path[matchLen][1] === ZIP_SOLUTION[matchLen][1]
+        ) {
+          matchLen++;
         }
-        const newLen = Math.min(36, Math.max(1, matchLen) + 4);
+        const newLen = Math.min(ZIP_SOLUTION.length, Math.max(1, matchLen) + 3);
         z.path = ZIP_SOLUTION.slice(0, newLen).map(p => [...p]);
-        if (newLen === 36) {
+        if (z.path.length === 36) {
           z.status = 'won';
-          const fast = z.timeSec < 40;
-          z.speedBonusWon = fast;
-          state.iqToday += fast ? 225 : 150;
-          showToast(fast ? '⚡ Путь завершен! +225 IQ' : 'Путь завершен! +150 IQ', 'lime');
+          const reward = Math.round(150 * getStreakMultiplier());
+          state.iqToday += reward;
           checkPerfectDay();
+          showToast(`Путь завершён! +${reward} IQ`, 'lime');
         } else {
-          showToast('Путь продлен на +4 верных шага!', 'cyan');
+          showToast('Проложено +3 верных шага!', 'cyan');
         }
         saveState();
-        renderZipView(document.getElementById('main-content'));
+        renderZipGame(document.getElementById('main-content'));
       };
-      if (state.hints > 0) { state.hints--; grant(); }
-      else runAdsGramVideo('Продлить путь (+4 шага)', grant);
+
+      if (state.hints > 0) {
+        state.hints--;
+        grant();
+      } else {
+        playAdsGramVideo('Подсказка: +3 верных шага в «Одном пути»', grant);
+      }
     }
 
     /*************************************************************************
-     * 10. TAB 2: «АРЕНА» (CYBER-MINES RTP 92% + WHEEL OF FORTUNE)
+     * 11. TAB 2: «АРЕНА» (CYBER-MINES RTP 92% + WHEEL OF FORTUNE)
      *************************************************************************/
-    function calcMinesMultiplier(mineCount, steps) {
-      if (steps <= 0) return 1.00;
-      let prob = 1;
-      for (let i = 0; i < steps; i++) {
+    function calcMinesMultiplier(mineCount, safeOpened) {
+      if (safeOpened <= 0) return 1.0;
+      let prob = 1.0;
+      for (let i = 0; i < safeOpened; i++) {
         prob *= (25 - mineCount - i) / (25 - i);
       }
-      return Math.min(10.00, Math.floor((0.92 / prob) * 100) / 100);
-    }
-
-    function getMinesLimits() {
-      return {
-        maxBet: state.vip ? 500 : 300,
-        profitCap: state.vip ? 2500 : 1500,
-        maxTotalRounds: state.vip ? 25 : 20,
-        baseRounds: state.vip ? 15 : 5
-      };
+      const raw = 0.92 / prob; // 8% House Edge (RTP 92%)
+      const floored = Math.floor(raw * 100) / 100;
+      return Math.min(10.0, Math.max(1.01, floored));
     }
 
     function renderArenaTab(container) {
       const sub = state.arena.subTab;
       container.innerHTML = `
-        <!-- Live Burned Ticker -->
-        <div class="glass-magenta rounded-2xl px-3.5 py-2.5 mb-3 flex items-center justify-between gap-2">
-          <div class="text-[11px] font-bold text-[#ff85b8]">
-            🔥 Сожжено сегодня в Минах: <span class="text-white">${formatNum(state.burnedToday)} IQ</span>
-          </div>
-          <span class="text-[10px] font-bold text-[#39ff14] shrink-0">↑ Курс дня</span>
+        <!-- Burn Counter -->
+        <div class="glass-magenta rounded-2xl px-3.5 py-2.5 mb-3 flex items-center justify-between text-[11px]">
+          <span class="text-slate-200">🔥 Сожжено сегодня в Арене:</span>
+          <span class="font-display font-bold text-[#ff85b8]">${formatNum(state.arena.burnedTodayGlobal)} IQ</span>
         </div>
 
         <!-- Sub-tabs -->
-        <div class="grid grid-cols-2 gap-2 mb-4 p-1 rounded-2xl bg-[#0E1426] border border-white/10">
-          <button onclick="switchArenaSub('mines')" class="py-2 rounded-xl text-xs font-bold transition ${sub === 'mines' ? 'bg-[#00f0ff]/18 text-[#00f0ff] border border-[#00f0ff]/40' : 'text-slate-400'}">
-            💣 Кибер-Мины
-          </button>
-          <button onclick="switchArenaSub('wheel')" class="py-2 rounded-xl text-xs font-bold transition ${sub === 'wheel' ? 'bg-[#9d4edd]/25 text-[#e0aaff] border border-[#9d4edd]/50' : 'text-slate-400'}">
-            🎡 Колесо Фортуны
-          </button>
+        <div class="grid grid-cols-2 gap-2 mb-3.5 p-1 rounded-2xl bg-[#0E1426] border border-white/10">
+          <button onclick="setArenaSub('mines')" class="py-2 rounded-xl text-xs font-bold transition ${sub === 'mines' ? 'btn-cyan' : 'text-slate-400'}">💣 Кибер-Мины</button>
+          <button onclick="setArenaSub('wheel')" class="py-2 rounded-xl text-xs font-bold transition ${sub === 'wheel' ? 'btn-purple' : 'text-slate-400'}">🎡 Колесо дня</button>
         </div>
 
         <div id="arena-body"></div>
       `;
 
       const body = document.getElementById('arena-body');
-      if (sub === 'mines') renderMinesSub(body);
-      else renderWheelSub(body);
+      if (sub === 'mines') renderMinesView(body);
+      else renderWheelView(body);
     }
 
-    function switchArenaSub(sub) {
+    function setArenaSub(sub) {
       state.arena.subTab = sub;
-      saveState();
+      haptic('light');
       renderArenaTab(document.getElementById('main-content'));
     }
 
-    function renderMinesSub(container) {
+    function renderMinesView(container) {
       const m = state.arena.mines;
-      const lim = getMinesLimits();
-      const steps = m.revealed.length;
-      const curMult = calcMinesMultiplier(m.mineCount, steps);
-      const nextMult = calcMinesMultiplier(m.mineCount, steps + 1);
-      const remainingCap = Math.max(0, lim.profitCap - m.netProfitToday);
-      const rawPayout = Math.floor(m.bet * curMult);
-      const cappedPayout = Math.min(rawPayout, m.bet + remainingCap);
-      const profitPct = Math.min(100, Math.max(0, Math.round((m.netProfitToday / lim.profitCap) * 100)));
-      const canBuyRounds = (lim.baseRounds + m.extraRoundsBought) < lim.maxTotalRounds;
+      const maxBet = state.vip ? 500 : 300;
+      const profitCap = state.vip ? 2500 : 1500;
+      const curMult = calcMinesMultiplier(m.mineCount, m.revealed.length);
+      const nextMult = calcMinesMultiplier(m.mineCount, m.revealed.length + 1);
+      const potentialWin = Math.round(m.bet * curMult);
+      const bets = state.vip ? [50, 100, 200, 300, 500] : [50, 100, 200, 300];
 
-      // Build 5x5 grid
       let cellsHtml = '';
       for (let i = 0; i < 25; i++) {
-        const isRev = m.revealed.includes(i);
-        const isMine = m.minesPos.includes(i);
+        const isSafe = m.revealed.includes(i);
+        const isBoom = m.explodedAt === i;
+        const showHiddenMine = !m.active && m.explodedAt !== null && m.minesPos.includes(i) && !isBoom;
+
         let cls = 'bg-[#0E1426] border-white/12 hover:border-[#00f0ff]/40';
         let content = '<span class="w-1.5 h-1.5 rounded-full bg-white/15"></span>';
-
-        if (m.status === 'busted' && isMine) {
-          cls = 'bg-[#ff2a85]/25 border-[#ff2a85] shadow-[0_0_12px_rgba(255,42,133,0.45)]';
-          content = '<span class="text-lg">💣</span>';
-        } else if (isRev) {
-          cls = 'bg-[#00f0ff]/20 border-[#00f0ff] shadow-[0_0_12px_rgba(0,240,255,0.35)] animate-pop';
+        if (isSafe) {
+          cls = 'bg-[#39ff14]/20 border-[#39ff14] shadow-[0_0_12px_rgba(57,255,20,0.25)] animate-pop';
           content = '<span class="text-lg">💎</span>';
-        } else if (m.status === 'cashed' && isMine) {
-          cls = 'bg-slate-900/90 border-white/10 opacity-50';
+        } else if (isBoom) {
+          cls = 'bg-[#ff2a85]/30 border-[#ff2a85] shadow-[0_0_16px_rgba(255,42,133,0.5)] animate-shake';
+          content = '<span class="text-lg">💥</span>';
+        } else if (showHiddenMine) {
+          cls = 'bg-[#ff2a85]/10 border-[#ff2a85]/35 opacity-75';
           content = '<span class="text-sm">💣</span>';
         }
 
         cellsHtml += `
-          <button onclick="clickMineCell(${i})" ${!m.active ? 'disabled' : ''} class="aspect-square rounded-xl border flex items-center justify-center transition active:scale-90 ${cls}">
+          <button onclick="clickMineCell(${i})" ${!m.active || isSafe ? 'disabled' : ''} class="aspect-square rounded-xl border flex items-center justify-center transition active:scale-90 ${cls}">
             ${content}
           </button>
         `;
       }
 
-      // Build RTP 92% table rows
-      const tableRows = [1, 2, 3, 4, 5, 6].map(k => `
-        <tr class="border-t border-white/5 text-center">
-          <td class="py-1 text-slate-400">${k}</td>
-          <td class="py-1 font-mono text-[#39ff14]">${calcMinesMultiplier(3, k).toFixed(2)}x</td>
-          <td class="py-1 font-mono text-[#00f0ff]">${calcMinesMultiplier(5, k).toFixed(2)}x</td>
-          <td class="py-1 font-mono text-[#ff2a85]">${calcMinesMultiplier(7, k).toFixed(2)}x</td>
-        </tr>
-      `).join('');
-
       container.innerHTML = `
-        <!-- Limits Bar -->
-        <div class="glass-card rounded-2xl p-3 mb-3 border border-white/10">
-          <div class="flex items-center justify-between text-[11px] mb-1.5">
-            <span class="text-slate-300">Прибыль сегодня: <b class="text-[#39ff14]">+${formatNum(Math.max(0, m.netProfitToday))} / ${formatNum(lim.profitCap)} IQ</b></span>
-            <span class="text-[#00f0ff] font-bold">Раунды: ${m.roundsLeft}</span>
+        <!-- Stats Bar -->
+        <div class="grid grid-cols-3 gap-2 mb-3 text-center">
+          <div class="glass-card rounded-xl p-2">
+            <div class="text-[9px] text-slate-400 uppercase">Раунды</div>
+            <div class="font-display font-bold text-xs text-[#00f0ff]">${m.roundsLeft} ост.</div>
           </div>
-          <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
-            <div class="h-full bg-[#39ff14]" style="width:${profitPct}%"></div>
+          <div class="glass-card rounded-xl p-2">
+            <div class="text-[9px] text-slate-400 uppercase">Профит дня</div>
+            <div class="font-display font-bold text-xs ${m.netProfitToday >= 0 ? 'text-[#39ff14]' : 'text-[#ff85b8]'}">${m.netProfitToday >= 0 ? '+' : ''}${formatNum(m.netProfitToday)} / ${formatNum(profitCap)}</div>
           </div>
-          ${m.roundsLeft <= 0 && !m.active ? `
-            <button onclick="buyExtraMinesRounds()" ${!canBuyRounds ? 'disabled' : ''} class="mt-2.5 w-full py-2 rounded-xl text-xs font-bold ${canBuyRounds ? 'btn-purple' : 'bg-white/10 text-slate-500'}">
-              ${canBuyRounds ? '▶ +5 раундов за видео AdsGram' : 'Дневной лимит раундов исчерпан'}
-            </button>
-          ` : ''}
+          <div class="glass-card rounded-xl p-2">
+            <div class="text-[9px] text-slate-400 uppercase">След. шаг</div>
+            <div class="font-display font-bold text-xs text-[#ffd700]">${nextMult.toFixed(2)}x</div>
+          </div>
         </div>
 
         <!-- 5x5 Mines Grid -->
-        <div class="glass-card rounded-3xl p-3 border border-[#00f0ff]/25 mb-3">
-          <div class="flex items-center justify-between text-xs mb-2.5 px-1">
-            <span class="text-slate-400">Множитель: <b class="text-[#00f0ff] font-mono">${curMult.toFixed(2)}x</b></span>
-            <span class="text-slate-400">След. шаг: <b class="text-[#ffd700] font-mono">${nextMult.toFixed(2)}x</b></span>
-          </div>
-          <div class="grid grid-cols-5 gap-1.5 max-w-[310px] mx-auto">
-            ${cellsHtml}
-          </div>
+        <div class="grid grid-cols-5 gap-2 p-2.5 rounded-2xl bg-[#060913] border border-[#00f0ff]/25 mb-3 max-w-[340px] mx-auto">
+          ${cellsHtml}
         </div>
 
-        <!-- Controls -->
-        <div class="glass-card rounded-2xl p-3.5 border border-white/10 mb-3">
-          ${m.active ? `
-            <button onclick="cashoutMines()" ${steps === 0 ? 'disabled' : ''} class="w-full py-3.5 rounded-2xl font-display font-bold text-sm transition ${steps > 0 ? 'btn-lime' : 'bg-white/10 text-slate-400 cursor-not-allowed'}">
-              ${steps > 0 ? `💰 Забрать ${formatNum(cappedPayout)} IQ (${curMult.toFixed(2)}x)` : 'Откройте хотя бы 1 клетку'}
-            </button>
-          ` : `
-            <!-- Mine Count Selector -->
-            <div class="grid grid-cols-3 gap-1.5 mb-3">
-              ${[{v:3, l:'3 мины · Лайт'}, {v:5, l:'5 мин · Станд'}, {v:7, l:'7 мин · Хард'}].map(o => `
-                <button onclick="setMineCount(${o.v})" class="py-2 rounded-xl text-[11px] font-bold border transition ${m.mineCount === o.v ? 'bg-[#ff2a85]/20 border-[#ff2a85] text-[#ff85b8]' : 'bg-white/5 border-white/10 text-slate-400'}">${o.l}</button>
-              `).join('')}
+        ${m.active ? `
+          <button onclick="cashoutMines()" ${m.revealed.length === 0 ? 'disabled' : ''} class="w-full py-3.5 rounded-2xl font-display font-bold text-sm transition ${m.revealed.length > 0 ? 'btn-lime' : 'bg-white/10 text-slate-400'}">
+            ${m.revealed.length > 0 ? `💰 Забрать ${formatNum(potentialWin)} IQ (${curMult.toFixed(2)}x)` : 'Открой хотя бы 1 клетку'}
+          </button>
+        ` : `
+          <div class="glass-card rounded-2xl p-3 space-y-2.5">
+            <!-- Mine Count -->
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-300">Количество мин:</span>
+              <div class="flex gap-1.5">
+                ${[3, 5, 7].map(cnt => `
+                  <button onclick="setMineCount(${cnt})" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${m.mineCount === cnt ? 'bg-[#ff2a85]/25 border-[#ff2a85] text-[#ff85b8]' : 'bg-white/5 border-white/10 text-slate-400'}">${cnt} 💣</button>
+                `).join('')}
+              </div>
             </div>
 
-            <!-- Bet Chips -->
-            <div class="flex items-center justify-between text-xs mb-1.5">
-              <span class="text-slate-400">Ставка (50 – ${lim.maxBet} IQ):</span>
-              <span class="font-display font-bold text-[#00f0ff]">${m.bet} IQ</span>
-            </div>
-            <div class="grid grid-cols-4 gap-1.5 mb-3">
-              ${[50, 100, 200, lim.maxBet].map(val => `
-                <button onclick="setMineBet(${val})" class="py-1.5 rounded-lg text-xs font-bold border ${m.bet === val ? 'bg-[#00f0ff]/20 border-[#00f0ff] text-[#00f0ff]' : 'bg-white/5 border-white/10 text-slate-300'}">${val === lim.maxBet ? 'MAX' : val}</button>
-              `).join('')}
+            <!-- Bet Amount -->
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-semibold text-slate-300">Ставка (до ${maxBet} IQ):</span>
+                <span class="text-[#00f0ff] font-bold">RTP 92% · Макс. x10</span>
+              </div>
+              <div class="grid ${state.vip ? 'grid-cols-5' : 'grid-cols-4'} gap-1.5">
+                ${bets.map(b => `
+                  <button onclick="setMineBet(${b})" class="py-1.5 rounded-lg text-xs font-bold border transition ${m.bet === b ? 'bg-[#00f0ff]/20 border-[#00f0ff] text-[#00f0ff]' : 'bg-white/5 border-white/10 text-slate-400'}">${b}</button>
+                `).join('')}
+              </div>
             </div>
 
-            <button onclick="startMinesRound()" class="w-full py-3 rounded-2xl btn-cyan font-display font-bold text-sm">
-              💣 Играть (${m.bet} IQ)
-            </button>
-          `}
-        </div>
-
-        <!-- Expandable RTP 92% Table -->
-        <details class="glass-card rounded-2xl p-3 border border-white/10 text-xs">
-          <summary class="font-bold text-slate-300 cursor-pointer">📊 Таблица коэффициентов (RTP 92%, макс. 10x)</summary>
-          <table class="w-full mt-2.5 text-[11px]">
-            <thead>
-              <tr class="text-slate-400">
-                <th class="pb-1">Шаг</th>
-                <th class="pb-1">3 мины</th>
-                <th class="pb-1">5 мин</th>
-                <th class="pb-1">7 мин</th>
-              </tr>
-            </thead>
-            <tbody>${tableRows}</tbody>
-          </table>
-        </details>
+            ${m.roundsLeft > 0 ? `
+              <button onclick="startMinesRound()" class="w-full py-3 rounded-xl btn-cyan font-display font-bold text-sm">
+                Играть на ${m.bet} IQ
+              </button>
+            ` : `
+              <button onclick="restoreMinesRounds()" class="w-full py-3 rounded-xl btn-purple font-display font-bold text-xs">
+                🎬 +5 раундов за видео AdsGram (${m.videoRestoresToday}/3)
+              </button>
+            `}
+          </div>
+        `}
       `;
     }
 
-    function setMineCount(v) {
-      if (state.arena.mines.active) return;
-      state.arena.mines.mineCount = v;
-      saveState();
-      renderArenaTab(document.getElementById('main-content'));
+    function setMineCount(cnt) {
+      state.arena.mines.mineCount = cnt;
+      haptic('light');
+      renderMinesView(document.getElementById('arena-body'));
     }
 
-    function setMineBet(v) {
-      if (state.arena.mines.active) return;
-      const lim = getMinesLimits();
-      state.arena.mines.bet = Math.max(50, Math.min(lim.maxBet, v));
-      saveState();
-      renderArenaTab(document.getElementById('main-content'));
-    }
-
-    function buyExtraMinesRounds() {
-      const m = state.arena.mines;
-      const lim = getMinesLimits();
-      if ((lim.baseRounds + m.extraRoundsBought) >= lim.maxTotalRounds) return;
-      runAdsGramVideo('+5 раундов в Минах', () => {
-        m.roundsLeft += 5;
-        m.extraRoundsBought += 5;
-        saveState();
-        showToast('+5 раундов добавлено!', 'lime');
-        renderArenaTab(document.getElementById('main-content'));
-      });
+    function setMineBet(bet) {
+      state.arena.mines.bet = bet;
+      haptic('light');
+      renderMinesView(document.getElementById('arena-body'));
     }
 
     function startMinesRound() {
       const m = state.arena.mines;
-      const lim = getMinesLimits();
-      if (m.active) return;
-      if (m.netProfitToday >= lim.profitCap) {
-        showToast(`Дневной потолок прибыли (+${formatNum(lim.profitCap)} IQ) достигнут`, 'gold');
+      const profitCap = state.vip ? 2500 : 1500;
+      if (m.netProfitToday >= profitCap) {
+        showToast(`Достигнут дневной лимит выигрыша +${formatNum(profitCap)} IQ!`, 'gold');
         return;
       }
       if (m.roundsLeft <= 0) {
-        showToast('Раунды закончились — получите +5 за видео', 'gold');
+        showToast('Раунды закончились — посмотри видео за +5 раундов', 'gold');
         return;
       }
       if (state.iqToday < m.bet) {
-        showToast('Недостаточно сегодняшних IQ для ставки', 'magenta');
+        showToast('Недостаточно IQ на сегодняшнем счете!', 'magenta');
         return;
       }
 
-      // Deduct bet immediately
       state.iqToday -= m.bet;
       m.roundsLeft--;
+      m.roundsTotalToday++;
       m.active = true;
-      m.status = 'playing';
       m.revealed = [];
+      m.explodedAt = null;
 
       // Place mines randomly
-      const indices = Array.from({ length: 25 }, (_, i) => i).sort(() => Math.random() - 0.5);
-      m.minesPos = indices.slice(0, m.mineCount);
+      const indices = Array.from({ length: 25 }, (_, i) => i);
+      m.minesPos = shuffleArray(indices).slice(0, m.mineCount);
 
       haptic('medium');
       saveState();
-      renderArenaTab(document.getElementById('main-content'));
+      renderMinesView(document.getElementById('arena-body'));
     }
 
     function clickMineCell(idx) {
@@ -1879,290 +1941,316 @@
       if (!m.active || m.revealed.includes(idx)) return;
 
       if (m.minesPos.includes(idx)) {
-        // Hit a mine
+        // Hit a mine — stake burned!
         m.active = false;
-        m.status = 'busted';
+        m.explodedAt = idx;
         m.netProfitToday -= m.bet;
-        state.burnedToday += m.bet;
+        state.arena.burnedTodayGlobal += m.bet;
         haptic('error');
-        showToast(`💥 Мина! Сожжено ${m.bet} IQ`, 'magenta');
+        showToast(`💥 Мина! -${m.bet} IQ сожжено в пользу курса`, 'magenta');
         saveState();
         renderArenaTab(document.getElementById('main-content'));
-        return;
-      }
-
-      m.revealed.push(idx);
-      haptic('light');
-      const mult = calcMinesMultiplier(m.mineCount, m.revealed.length);
-      if (mult >= 10.00) {
-        cashoutMines(true);
       } else {
-        saveState();
-        renderArenaTab(document.getElementById('main-content'));
+        m.revealed.push(idx);
+        const mult = calcMinesMultiplier(m.mineCount, m.revealed.length);
+        haptic('light');
+        if (mult >= 10.0 || m.revealed.length === 25 - m.mineCount) {
+          cashoutMines(true);
+        } else {
+          saveState();
+          renderMinesView(document.getElementById('arena-body'));
+        }
       }
     }
 
     function cashoutMines(auto = false) {
       const m = state.arena.mines;
       if (!m.active || m.revealed.length === 0) return;
-      const lim = getMinesLimits();
-      const mult = calcMinesMultiplier(m.mineCount, m.revealed.length);
-      const rawPayout = Math.floor(m.bet * mult);
-      const remainingCap = Math.max(0, lim.profitCap - m.netProfitToday);
-      const payout = Math.min(rawPayout, m.bet + remainingCap);
-      const profit = payout - m.bet;
 
-      m.active = false;
-      m.status = 'cashed';
+      const mult = calcMinesMultiplier(m.mineCount, m.revealed.length);
+      const profitCap = state.vip ? 2500 : 1500;
+      let payout = Math.round(m.bet * mult);
+      const netGain = payout - m.bet;
+      if (m.netProfitToday + netGain > profitCap) {
+        payout = m.bet + Math.max(0, profitCap - m.netProfitToday);
+      }
+
       state.iqToday += payout;
-      m.netProfitToday += profit;
+      m.netProfitToday += (payout - m.bet);
+      m.active = false;
       haptic('success');
-      showToast(auto ? `⚡ Авто-вывод 10.00x! +${formatNum(payout)} IQ` : `💎 Забрано ${formatNum(payout)} IQ (${mult.toFixed(2)}x)`, 'lime');
+      showToast(`${auto ? '⚡ Авто-вывод x10!' : '💰 Забрано'} +${formatNum(payout)} IQ (${mult.toFixed(2)}x)`, 'lime');
       saveState();
       renderArenaTab(document.getElementById('main-content'));
     }
 
-    /*************************************************************************
-     * 10B. ARENA SUB-TAB B: «КОЛЕСО ФОРТУНЫ»
-     *************************************************************************/
-    function buildWheelSvg() {
-      const slices = WHEEL_SECTORS.map((s, i) => {
-        const startDeg = i * 45 - 90;
+    function restoreMinesRounds() {
+      const m = state.arena.mines;
+      if (m.videoRestoresToday >= 3) {
+        showToast('Лимит видео-раундов на сегодня исчерпан (3/3)', 'gold');
+        return;
+      }
+      playAdsGramVideo('+5 раундов в «Кибер-Минах»', () => {
+        m.videoRestoresToday++;
+        m.roundsLeft += 5;
+        saveState();
+        showToast('Добавлено +5 раундов!', 'lime');
+        renderMinesView(document.getElementById('arena-body'));
+      });
+    }
+
+    // Wheel of Fortune SVG + Weighted Spin
+    function renderWheelView(container) {
+      const wh = state.arena.wheel;
+      const all3Done = countCompletedGames() === 3;
+      const canFree = all3Done && !wh.freeSpinUsed;
+      const canAd = wh.adSpinsUsed < 3;
+
+      // Build 8 equal SVG slices (45 deg each, starting from top -90 deg)
+      const slicesSvg = WHEEL_SECTORS.map((sec, idx) => {
+        const startDeg = idx * 45 - 90;
         const endDeg = startDeg + 45;
-        const r = 140;
         const rad = d => (d * Math.PI) / 180;
-        const x1 = 150 + r * Math.cos(rad(startDeg));
-        const y1 = 150 + r * Math.sin(rad(startDeg));
-        const x2 = 150 + r * Math.cos(rad(endDeg));
-        const y2 = 150 + r * Math.sin(rad(endDeg));
+        const x1 = 150 + 140 * Math.cos(rad(startDeg));
+        const y1 = 150 + 140 * Math.sin(rad(startDeg));
+        const x2 = 150 + 140 * Math.cos(rad(endDeg));
+        const y2 = 150 + 140 * Math.sin(rad(endDeg));
         const midDeg = startDeg + 22.5;
-        const tx = 150 + 94 * Math.cos(rad(midDeg));
-        const ty = 150 + 94 * Math.sin(rad(midDeg));
+        const tx = 150 + 92 * Math.cos(rad(midDeg));
+        const ty = 150 + 92 * Math.sin(rad(midDeg));
+
         return `
-          <path d="M150,150 L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${s.color}" stroke="#00f0ff" stroke-opacity="0.35" stroke-width="1.5"/>
-          <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${s.text}" font-size="12" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate(${midDeg + 90}, ${tx.toFixed(1)}, ${ty.toFixed(1)})">${s.short}</text>
+          <g>
+            <path d="M150,150 L${x1.toFixed(1)},${y1.toFixed(1)} A140,140 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} Z"
+              fill="${sec.color}" stroke="#00f0ff" stroke-opacity="0.35" stroke-width="1.5" />
+            <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${sec.text}" font-size="11" font-weight="800"
+              text-anchor="middle" dominant-baseline="middle" transform="rotate(${midDeg + 90}, ${tx.toFixed(1)}, ${ty.toFixed(1)})">
+              ${sec.label}
+            </text>
+          </g>
         `;
       }).join('');
 
-      return `
-        <svg viewBox="0 0 300 300" class="w-full h-full">
-          <g id="wheel-spinner" style="transform: rotate(${state.arena.wheel.rotation}deg)">
-            ${slices}
-            <circle cx="150" cy="150" r="24" fill="#070913" stroke="#00f0ff" stroke-width="3" />
-            <text x="150" y="152" fill="#00f0ff" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="middle">IQ</text>
-          </g>
-        </svg>
-      `;
-    }
-
-    function renderWheelSub(container) {
-      const wh = state.arena.wheel;
-      const wonGames = getGamesWonCount();
-      const freeUnlocked = wonGames >= 3 && !wh.freeSpinUsed;
-
       container.innerHTML = `
-        <div class="glass-purple rounded-3xl p-4 mb-3.5 text-center relative">
-          <!-- Top Pointer -->
-          <div class="w-0 h-0 mx-auto -mb-2 relative z-20 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[16px] border-t-[#ffd700] drop-shadow-[0_0_8px_#ffd700]"></div>
-          <div class="w-[248px] h-[248px] mx-auto rounded-full p-1 bg-gradient-to-br from-[#00f0ff]/40 via-[#9d4edd]/40 to-[#ff2a85]/40 shadow-[0_0_30px_rgba(157,78,221,0.3)]">
-            ${buildWheelSvg()}
+        <div class="glass-card rounded-3xl p-4 text-center">
+          <!-- Wheel Visual -->
+          <div class="relative w-[264px] h-[264px] mx-auto my-1">
+            <!-- Top Pointer -->
+            <div class="absolute -top-2 left-1/2 -translate-x-1/2 z-20 w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[18px] border-t-[#ffd700] drop-shadow-[0_0_8px_#ffd700]"></div>
+
+            <svg viewBox="0 0 300 300" class="w-full h-full drop-shadow-[0_0_24px_rgba(157,78,221,0.35)]">
+              <circle cx="150" cy="150" r="146" fill="#070913" stroke="#9d4edd" stroke-width="3" />
+              <g id="wheel-spinner" style="transform: rotate(${wh.rotation}deg)">
+                ${slicesSvg}
+              </g>
+              <circle cx="150" cy="150" r="24" fill="#070913" stroke="#00f0ff" stroke-width="3" />
+              <text x="150" y="152" fill="#00f0ff" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="middle">IQ</text>
+            </svg>
           </div>
-          ${state.tomorrowBoost ? '<div class="mt-2 inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#ffd700]/20 text-[#ffd700] border border-[#ffd700]/40">⚡ Буст x1.5 на завтра активен</div>' : ''}
-        </div>
 
-        <!-- 3 Access Buttons -->
-        <div class="space-y-2.5 mb-3.5">
-          <button onclick="spinWheel('free')" ${!freeUnlocked || wh.spinning ? 'disabled' : ''} class="w-full py-3 rounded-2xl text-xs font-bold transition ${freeUnlocked && !wh.spinning ? 'btn-lime' : 'bg-white/10 text-slate-400 cursor-not-allowed'}">
-            ${wh.freeSpinUsed ? '✅ Бесплатный спин дня использован' : (wonGames >= 3 ? '🎁 Бесплатный спин дня (1/1)' : `🔒 Бесплатный спин · Пройди 3 игры (${wonGames}/3)`)}
-          </button>
+          ${wh.lastWinText ? `<div class="mt-2 mb-3 text-xs font-bold text-[#39ff14]">Последний приз: ${wh.lastWinText}</div>` : '<div class="mt-2 mb-3 text-[11px] text-slate-400">Средняя выдача ~134 IQ · Главный приз +2 000 IQ</div>'}
 
-          <button onclick="spinWheel('ad')" ${wh.adSpinsUsed >= 3 || wh.spinning ? 'disabled' : ''} class="w-full py-3 rounded-2xl text-xs font-bold transition ${wh.adSpinsUsed < 3 && !wh.spinning ? 'btn-purple' : 'bg-white/10 text-slate-400 cursor-not-allowed'}">
-            ${wh.adSpinsUsed >= 3 ? 'Видео-спины на сегодня исчерпаны (3/3)' : `▶ Крутить за видео AdsGram (${3 - wh.adSpinsUsed}/3)`}
-          </button>
+          <div class="space-y-2">
+            <button onclick="spinWheel('free')" ${!canFree || isWheelSpinning ? 'disabled' : ''} class="w-full py-3 rounded-xl font-display font-bold text-xs transition ${canFree ? 'btn-lime' : 'bg-white/8 text-slate-400 border border-white/10'}">
+              ${wh.freeSpinUsed ? '✓ Бесплатный спин использован' : (all3Done ? '🎁 Крутить бесплатно (3/3 игр)' : '🔒 Бесплатный спин откроется после 3/3 игр')}
+            </button>
 
-          <button onclick="spinWheel('iq')" ${wh.iqSpinUsed || wh.spinning ? 'disabled' : ''} class="w-full py-3 rounded-2xl text-xs font-bold transition ${!wh.iqSpinUsed && !wh.spinning ? 'glass-card border border-[#00f0ff]/40 text-[#00f0ff]' : 'bg-white/10 text-slate-400 cursor-not-allowed'}">
-            ${wh.iqSpinUsed ? 'Спин за 250 IQ использован (1/1)' : '🔥 Крутить за 250 IQ (1/1)'}
-          </button>
-        </div>
+            <button onclick="spinWheel('ad')" ${!canAd || isWheelSpinning ? 'disabled' : ''} class="w-full py-3 rounded-xl font-display font-bold text-xs transition ${canAd ? 'btn-purple' : 'bg-white/8 text-slate-400 border border-white/10'}">
+              🎬 Спин за видео AdsGram (осталось ${3 - wh.adSpinsUsed}/3)
+            </button>
 
-        <!-- Collapsible Probabilities -->
-        <details class="glass-card rounded-2xl p-3 border border-white/10 text-xs">
-          <summary class="font-bold text-slate-300 cursor-pointer">🎲 Шансы секторов (честные веса)</summary>
-          <div class="grid grid-cols-2 gap-1.5 mt-2.5 text-[11px]">
-            ${WHEEL_SECTORS.map(s => `
-              <div class="flex items-center justify-between bg-[#070913]/70 px-2.5 py-1.5 rounded-lg border border-white/5">
-                <span class="text-slate-200 font-semibold">${s.label}</span>
-                <span class="font-mono text-[#00f0ff]">${s.prob}%</span>
-              </div>
-            `).join('')}
+            <button onclick="spinWheel('iq')" ${isWheelSpinning ? 'disabled' : ''} class="w-full py-2.5 rounded-xl glass-card border border-[#00f0ff]/35 text-xs font-bold text-[#00f0ff] active:scale-95 transition">
+              ⚡ Риск-спин за 250 IQ
+            </button>
           </div>
-        </details>
+        </div>
       `;
     }
 
     function pickWeightedSector() {
-      const r = Math.random() * 100;
-      let acc = 0;
+      const total = WHEEL_SECTORS.reduce((s, x) => s + x.weight, 0);
+      let r = Math.random() * total;
       for (let i = 0; i < WHEEL_SECTORS.length; i++) {
-        acc += WHEEL_SECTORS[i].prob;
-        if (r <= acc) return i;
+        r -= WHEEL_SECTORS[i].weight;
+        if (r <= 0) return i;
       }
       return 0;
     }
 
     function spinWheel(mode) {
+      if (isWheelSpinning) return;
       const wh = state.arena.wheel;
-      if (wh.spinning) return;
 
       const executeSpin = () => {
-        wh.spinning = true;
+        isWheelSpinning = true;
         const winIdx = pickWeightedSector();
         const sector = WHEEL_SECTORS[winIdx];
 
-        // Calculate exact rotation so pointer at top (0 deg) lands inside winIdx slice
-        const sliceCenter = winIdx * 45 + 22.5;
-        const targetMod = (360 - sliceCenter) % 360;
-        const currentMod = ((wh.rotation % 360) + 360) % 360;
-        let delta = targetMod - currentMod;
-        if (delta < 0) delta += 360;
-        const jitter = (Math.random() - 0.5) * 24;
-        wh.rotation += 1800 + delta + jitter;
+        // Each sector i spans [i*45, (i+1)*45] clockwise from 12 o'clock (-90deg).
+        // To align sector center under top pointer (0deg), rotation mod 360 must equal (360 - (winIdx*45 + 22.5))
+        const targetMod = (360 - (winIdx * 45 + 22.5)) % 360;
+        const curMod = ((wh.rotation % 360) + 360) % 360;
+        const delta = (targetMod - curMod + 360) % 360;
+        wh.rotation += 5 * 360 + delta;
 
         const spinner = document.getElementById('wheel-spinner');
         if (spinner) spinner.style.transform = `rotate(${wh.rotation}deg)`;
         haptic('medium');
 
         setTimeout(() => {
-          wh.spinning = false;
+          isWheelSpinning = false;
           if (sector.type === 'iq') {
-            if (sector.val > 0) {
-              state.iqToday += sector.val;
-              showToast(`🎡 Выпало: ${sector.label}!`, sector.val >= 500 ? 'gold' : 'lime');
-            } else {
-              showToast('🎡 Мимо! Повезет в следующий раз', 'magenta');
-            }
+            state.iqToday += sector.amount;
+            wh.lastWinText = sector.amount > 0 ? `+${formatNum(sector.amount)} IQ` : 'Мимо (0 IQ)';
+            showToast(sector.amount > 0 ? `🎡 Выпало +${formatNum(sector.amount)} IQ!` : 'Мимо! Попробуй ещё раз', sector.amount > 0 ? 'lime' : 'magenta');
           } else if (sector.type === 'hint') {
-            state.hints += sector.val;
-            showToast('💡 Выпала +1 подсказка!', 'cyan');
+            state.hints += sector.amount;
+            wh.lastWinText = '+1 подсказка 💡';
+            showToast('🎡 Выпала бесплатная подсказка 💡!', 'cyan');
           } else if (sector.type === 'boost') {
             state.tomorrowBoost = true;
-            showToast('⚡ Выпал Буст x1.5 на 1 игру завтра!', 'gold');
+            wh.lastWinText = 'Буст x1.5 на завтра ⚡';
+            showToast('🎡 Активирован буст x1.5 на завтра!', 'gold');
           }
-          haptic(sector.val > 0 ? 'success' : 'warning');
+          haptic(sector.amount === 0 && sector.type === 'iq' ? 'warning' : 'success');
           saveState();
-          renderArenaTab(document.getElementById('main-content'));
+          renderWheelView(document.getElementById('arena-body'));
         }, 4100);
       };
 
       if (mode === 'free') {
-        if (getGamesWonCount() < 3 || wh.freeSpinUsed) return;
+        if (countCompletedGames() < 3 || wh.freeSpinUsed) return;
         wh.freeSpinUsed = true;
-        saveState();
         executeSpin();
       } else if (mode === 'ad') {
         if (wh.adSpinsUsed >= 3) return;
-        runAdsGramVideo('Вращение Колеса Фортуны', () => {
+        playAdsGramVideo('Дополнительный спин Колеса дня', () => {
           wh.adSpinsUsed++;
-          saveState();
           executeSpin();
         });
       } else if (mode === 'iq') {
-        if (wh.iqSpinUsed) return;
-        if (state.iqToday < 250) { showToast('Нужно минимум 250 IQ', 'magenta'); return; }
+        if (state.iqToday < 250) {
+          showToast('Нужно 250 IQ для риск-спина', 'magenta');
+          return;
+        }
         state.iqToday -= 250;
-        state.burnedToday += 250;
-        wh.iqSpinUsed = true;
+        state.arena.burnedTodayGlobal += 250;
+        wh.iqSpinsUsed++;
         saveState();
         executeSpin();
       }
     }
 
     /*************************************************************************
-     * 11. TAB 3: «ЗАДАНИЯ» (BALANCED 400-600 IQ + LOCK PROTECTION)
+     * 12. TAB 3: «ЗАДАНИЯ» (LOCKED UNTIL 1 GAME TODAY, BALANCED 400-600 IQ)
      *************************************************************************/
     function renderTasksTab(container) {
-      const unlocked = getGamesWonCount() >= 1;
+      const unlocked = countCompletedGames() >= 1;
+
+      if (!unlocked) {
+        container.innerHTML = `
+          <div class="glass-purple rounded-3xl p-6 text-center mt-4">
+            <div class="text-4xl mb-2">🔒</div>
+            <h2 class="font-display font-bold text-lg text-white">Задания пока закрыты</h2>
+            <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+              Чтобы защитить призовой банк от ботов и ферм, доступ к заданиям открывается после прохождения <b>хотя бы 1 головоломки дня</b>.
+            </p>
+            <button onclick="switchTab('games')" class="mt-4 w-full py-3 rounded-xl btn-cyan font-display font-bold text-sm">
+              🧠 Пройти 1 игру дня
+            </button>
+          </div>
+        `;
+        return;
+      }
 
       container.innerHTML = `
-        <div class="mb-3.5">
-          <h2 class="font-display font-bold text-lg text-white">Задания партнеров</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Сбалансированные награды 400–600 IQ, которые питают призовой банк дня.</p>
-        </div>
-
-        <!-- Partner Tasks with Lock Protection -->
-        <div class="relative mb-4">
-          ${!unlocked ? `
-            <div class="absolute inset-0 z-20 rounded-3xl bg-[#070913]/85 backdrop-blur-sm border border-[#ff2a85]/45 flex flex-col items-center justify-center p-5 text-center">
-              <div class="text-3xl mb-2">🔒</div>
-              <div class="font-display font-bold text-sm text-white">Задания заблокированы</div>
-              <p class="text-xs text-slate-300 mt-1 mb-3">Пройди хотя бы 1 головоломку дня, чтобы открыть партнерские задания (защита от ферм).</p>
-              <button onclick="switchTab('games')" class="px-5 py-2.5 rounded-xl btn-cyan text-xs font-bold">Перейти к играм →</button>
-            </div>
-          ` : ''}
-
-          <div class="space-y-2.5 ${!unlocked ? 'opacity-30 pointer-events-none' : ''}">
-            ${PARTNER_TASKS.map(t => {
-              const done = !!state.completedTasks[t.id];
-              return `
-                <div class="glass-card rounded-2xl p-3.5 border border-white/10">
-                  <div class="flex items-center justify-between gap-2 mb-1.5">
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${t.color}">${t.badge}</span>
-                    <span class="font-display font-bold text-sm text-[#39ff14]">+${t.reward} IQ</span>
-                  </div>
-                  <div class="font-display font-bold text-sm text-white">${t.title}</div>
-                  <div class="text-[11px] text-slate-400 mt-0.5 mb-2.5">${t.desc}</div>
-                  <button onclick="completePartnerTask('${t.id}')" ${done ? 'disabled' : ''} class="w-full py-2 rounded-xl text-xs font-bold ${done ? 'bg-[#39ff14]/15 text-[#39ff14] border border-[#39ff14]/35' : 'btn-cyan'}">
-                    ${done ? 'Выполнено ✓' : 'Выполнить задание'}
-                  </button>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-
-        <!-- AdsGram Chests -->
-        <h3 class="font-display font-bold text-sm text-white mb-2 px-1">Сундуки дня (AdsGram)</h3>
-        <div class="glass-purple rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <!-- AdsGram Daily Chest -->
+        <div class="glass-cyan rounded-2xl p-3.5 mb-4 flex items-center justify-between gap-3">
           <div>
-            <div class="font-display font-bold text-sm text-white">🎁 Сундук дня (+200 IQ)</div>
-            <div class="text-[11px] text-slate-300 mt-0.5">Просмотр видео AdsGram · ${state.chestsToday}/2 сегодня</div>
+            <div class="font-display font-bold text-sm text-white">🎁 Сундук дня (AdsGram)</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">Посмотри видео и получи <b class="text-[#00f0ff]">+200 IQ</b> (${state.chestsClaimedToday}/2)</div>
           </div>
-          <button onclick="openDailyChest()" ${state.chestsToday >= 2 ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-xs font-bold shrink-0 ${state.chestsToday >= 2 ? 'bg-white/10 text-slate-400' : 'btn-purple'}">
-            ${state.chestsToday >= 2 ? 'Готово' : 'Открыть'}
+          <button onclick="openDailyChest()" ${state.chestsClaimedToday >= 2 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${state.chestsClaimedToday >= 2 ? 'bg-white/10 text-slate-400' : 'btn-cyan'}">
+            ${state.chestsClaimedToday >= 2 ? 'Готово ✓' : '🎬 Открыть'}
           </button>
+        </div>
+
+        <div class="flex items-center justify-between mb-2 px-1">
+          <h3 class="font-display font-bold text-sm text-white">Партнёрские задания</h3>
+          <span class="text-[10px] text-[#ffd700] font-semibold">30% сразу · 70% холд 48ч</span>
+        </div>
+
+        <div class="space-y-2.5">
+          ${PARTNER_TASKS.map(t => {
+            const done = state.completedTasks[t.id];
+            const instant = Math.round(t.reward * (t.instantPct / 100));
+            const hold = t.reward - instant;
+            return `
+              <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2.5 border ${done ? 'border-[#39ff14]/35' : 'border-white/10'}">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-[#070913] border border-white/10 flex items-center justify-center text-xl shrink-0">${t.icon}</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-white truncate">${t.title}</div>
+                    <div class="text-[10px] text-slate-400 truncate mt-0.5">${t.sub}</div>
+                    <div class="text-[10px] font-bold mt-1 ${done ? 'text-[#39ff14]' : 'text-[#00f0ff]'}">
+                      ${done ? `✓ +${instant} IQ начислено · ${hold} IQ в холде 48ч` : `+${t.reward} IQ (+${instant} сразу)`}
+                    </div>
+                  </div>
+                </div>
+                <button onclick="completePartnerTask('${t.id}')" ${done ? 'disabled' : ''} class="px-3 py-2 rounded-xl text-[11px] font-bold shrink-0 ${done ? 'bg-[#39ff14]/15 text-[#39ff14]' : 'btn-purple'}">
+                  ${done ? 'Холд 48ч' : 'Проверить'}
+                </button>
+              </div>
+            `;
+          }).join('')}
         </div>
       `;
     }
 
-    function completePartnerTask(id) {
-      if (getGamesWonCount() < 1 || state.completedTasks[id]) return;
-      const t = PARTNER_TASKS.find(x => x.id === id);
-      if (!t) return;
-      state.completedTasks[id] = true;
-      state.tasksCompletedTotal++;
-      state.iqToday += t.reward;
-      haptic('success');
-      saveState();
-      showToast(`Задание засчитано! +${t.reward} IQ`, 'lime');
-      renderTasksTab(document.getElementById('main-content'));
-    }
-
     function openDailyChest() {
-      if (state.chestsToday >= 2) return;
-      runAdsGramVideo('Сундук дня (+200 IQ)', () => {
-        state.chestsToday++;
+      if (state.chestsClaimedToday >= 2) return;
+      playAdsGramVideo('Сундук дня (+200 IQ)', () => {
+        state.chestsClaimedToday++;
         state.iqToday += 200;
         saveState();
-        showToast('🎁 Сундук открыт! +200 IQ', 'lime');
+        showToast('Сундук открыт! +200 IQ', 'lime');
         renderTasksTab(document.getElementById('main-content'));
       });
     }
 
+    function completePartnerTask(taskId) {
+      if (state.completedTasks[taskId]) return;
+      const task = PARTNER_TASKS.find(t => t.id === taskId);
+      if (!task) return;
+
+      openModal(`
+        <div class="text-center py-2">
+          <div class="text-3xl mb-2 animate-bounce">🔍</div>
+          <div class="font-display font-bold text-sm text-white">Проверка getChatMember...</div>
+          <div class="text-[11px] text-slate-400 mt-1">Проверяем подписку на «${task.title}»</div>
+        </div>
+      `);
+
+      setTimeout(() => {
+        const instant = Math.round(task.reward * (task.instantPct / 100));
+        const hold = task.reward - instant;
+        state.completedTasks[taskId] = { instant, hold };
+        state.iqToday += instant;
+        state.iqHold += hold;
+        state.tasksCompletedTotal++;
+        closeModal();
+        haptic('success');
+        saveState();
+        showToast(`+${instant} IQ сразу! Ещё +${hold} IQ придёт через 48ч`, 'lime');
+        renderTasksTab(document.getElementById('main-content'));
+      }, 950);
+    }
+
     /*************************************************************************
-     * 12. TAB 4: «ДРУЗЬЯ» (REFERRALS)
+     * 13. TAB 4: «ДРУЗЬЯ»
      *************************************************************************/
     function renderFriendsTab(container) {
-      const refLink = 'https://t.me/TonLogicBot/app?startapp=ref_77412';
+      const refLink = `https://t.me/${BOT_USERNAME}/app?startapp=ref_77412`;
       container.innerHTML = `
         <div class="glass-cyan rounded-3xl p-4 mb-4 text-center">
           <div class="text-3xl mb-1">🤝</div>
@@ -2173,7 +2261,7 @@
           </div>
 
           <div class="mt-3 bg-[#070913]/85 border border-white/10 rounded-xl p-2 flex items-center justify-between gap-2">
-            <span class="text-[11px] font-mono text-slate-300 truncate pl-1">t.me/TonLogicBot/app?startapp=ref_77412</span>
+            <span class="text-[11px] font-mono text-slate-300 truncate pl-1">t.me/${BOT_USERNAME}/app?startapp=ref_77412</span>
             <button onclick="copyToClipboard('${refLink}', 'Ссылка скопирована!')" class="px-3 py-1.5 rounded-lg btn-cyan text-[11px] font-bold shrink-0">Копировать</button>
           </div>
 
@@ -2222,7 +2310,7 @@
     }
 
     /*************************************************************************
-     * 13. TAB 5: «КОШЕЛЕК» (2-CONTOUR ECONOMY, STARS SHOP, DEV TOOLS)
+     * 14. TAB 5: «КОШЕЛЕК» (2-CONTOUR ECONOMY, STARS SHOP, DEV TOOLS)
      *************************************************************************/
     function renderWalletTab(container) {
       const estUsd = state.iqToday * IQ_RATE_USD;
@@ -2232,11 +2320,12 @@
 
       container.innerHTML = `
         <!-- 2-Contour Balances -->
-        <div class="grid grid-cols-2 gap-2.5 mb-3">
+        <div class="grid grid-cols-2 gap-2.5 mb-2.5">
           <div class="glass-cyan rounded-2xl p-3.5">
             <div class="text-[10px] uppercase font-bold text-[#00f0ff]/80">Контур 1 · IQ сегодня</div>
             <div class="font-display font-bold text-xl text-white mt-1">${formatNum(state.iqToday)} IQ</div>
             <div class="text-[11px] text-slate-300 mt-1">≈ $${estUsd.toFixed(4)} в 00:05 UTC</div>
+            ${state.iqHold > 0 ? `<div class="text-[10px] text-[#ffd700] mt-0.5">Холд 48ч: +${formatNum(state.iqHold)} IQ</div>` : ''}
           </div>
           <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/40">
             <div class="text-[10px] uppercase font-bold text-[#39ff14]/85">Контур 2 · Реальный</div>
@@ -2244,6 +2333,10 @@
             <div class="text-[11px] text-slate-400 mt-1">≈ ${tonBal.toFixed(3)} TON</div>
           </div>
         </div>
+
+        <button onclick="simulateNightlyConversion()" class="w-full py-2.5 mb-4 rounded-xl glass-card border border-[#00f0ff]/35 text-[11px] font-bold text-[#00f0ff] active:scale-95 transition">
+          🌙 Симулировать ночной пересчет (00:05 UTC)
+        </button>
 
         <!-- 2-Stage Withdrawals -->
         <h3 class="font-display font-bold text-sm text-white mb-2 px-1">Вывод наград</h3>
@@ -2324,6 +2417,22 @@
       `;
     }
 
+    function simulateNightlyConversion() {
+      if (state.iqToday <= 0) {
+        showToast('На сегодняшнем счете 0 IQ для конвертации', 'gold');
+        return;
+      }
+      const gained = +(state.iqToday * IQ_RATE_USD).toFixed(4);
+      const convertedIq = state.iqToday;
+      state.usdBalance = +(state.usdBalance + gained).toFixed(4);
+      state.iqToday = 0;
+      state.streakDays++;
+      haptic('success');
+      saveState();
+      showToast(`🌙 Конвертировано ${formatNum(convertedIq)} IQ → +$${gained.toFixed(4)} · Стрик +1 дн.!`, 'lime');
+      renderWalletTab(document.getElementById('main-content'));
+    }
+
     function buyStarsItem(key, title, stars) {
       if (key === 'vip' && state.vip) { showToast('VIP-пропуск уже активен', 'lime'); return; }
       openModal(`
@@ -2396,9 +2505,10 @@
     }
 
     /*************************************************************************
-     * 14. INIT
+     * 15. INIT
      *************************************************************************/
     window.addEventListener('DOMContentLoaded', () => {
+      updateUtcCountdown();
       updateHeader();
       renderMain();
     });
