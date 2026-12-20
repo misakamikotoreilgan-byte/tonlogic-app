@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TonLogic — Ежедневные головоломки</title>
+  <title>TonLogic — Daily Puzzles</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -111,19 +111,22 @@
           <div>
             <div class="flex items-center gap-1.5 leading-none">
               <span class="font-display font-bold text-base text-white">Ton<span class="neon-cyan-text">Logic</span></span>
-              <span id="header-vip-badge" class="hidden text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#ffd700]/20 text-[#ffd700] border border-[#ffd700]/50">VIP</span>
+              <span id="header-vip-badge" class="hidden text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#ffd700]/20 text-[#ffd700] border border-[#ffd700]/50">VIP x2</span>
             </div>
             <div class="flex items-center gap-2 mt-1 text-[11px] font-semibold">
-              <span id="header-streak" class="text-[#ffd700]">🔥 0 дн.</span>
+              <span id="header-streak" class="text-[#ffd700]">🔥 0</span>
               <span id="header-hints" class="text-[#9d4edd]">💡 2</span>
             </div>
           </div>
         </div>
 
         <div class="flex items-center gap-1.5">
+          <button id="lang-btn" onclick="toggleLanguage()" class="px-2 py-1.5 rounded-xl bg-white/8 border border-white/15 text-[10px] font-bold text-slate-200 active:scale-95 transition">
+            RU
+          </button>
           <button onclick="closeGameView(); switchTab('wallet')" class="px-2.5 py-1.5 rounded-xl bg-[#00f0ff]/10 border border-[#00f0ff]/35 flex items-center gap-1 active:scale-95 transition">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#00f0ff] shadow-[0_0_8px_#00f0ff]"></span>
-            <span id="header-iq" class="font-display font-bold text-xs text-[#00f0ff]">0 IQ</span>
+            <span class="text-[11px]">🎟</span>
+            <span id="header-iq" class="font-display font-bold text-xs text-[#00f0ff]">0</span>
           </button>
           <button onclick="closeGameView(); switchTab('wallet')" class="px-2.5 py-1.5 rounded-xl bg-[#39ff14]/10 border border-[#39ff14]/35 flex items-center active:scale-95 transition">
             <span id="header-usd" class="font-display font-bold text-xs text-[#39ff14]">$0.00</span>
@@ -133,9 +136,9 @@
 
       <div class="px-3.5 py-1.5 bg-[#0E1426]/80 border-t border-white/5 flex items-center justify-between text-[10px] font-medium text-slate-300">
         <div class="truncate" id="economy-bar">
-          Банк дня: <span class="text-[#39ff14] font-bold">$0.00</span> · Курс: <span class="text-[#00f0ff] font-bold">~$0.0103 / 1000 IQ</span>
+          🎟 Розыгрыш: <span class="text-[#39ff14] font-bold">$0.00</span> · 🏆 Топ недели: <span class="text-[#ffd700] font-bold">$0.00</span>
         </div>
-        <div class="shrink-0 font-mono text-[#ffd700] ml-2" id="utc-countdown">00:00:00</div>
+        <div class="shrink-0 font-mono text-[#00f0ff] ml-2" id="utc-countdown">00:00:00</div>
       </div>
     </header>
 
@@ -143,8 +146,7 @@
     <main id="main-content" class="flex-1 overflow-y-auto px-3.5 pt-3.5 pb-24">
       <div class="flex flex-col items-center justify-center py-20 text-center">
         <div class="w-12 h-12 rounded-2xl border-2 border-[#00f0ff] border-t-transparent animate-spin mb-4"></div>
-        <div class="font-display font-bold text-sm text-white">Загружаем TonLogic...</div>
-        <div class="text-xs text-slate-400 mt-1">Подключаемся к серверу и базе дня</div>
+        <div class="font-display font-bold text-sm text-white">TonLogic...</div>
       </div>
     </main>
 
@@ -153,23 +155,23 @@
       <div class="grid grid-cols-5 gap-1">
         <button data-tab="games" onclick="switchTab('games')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
           <span class="text-base leading-none mb-1">🧠</span>
-          <span class="text-[10px] font-semibold">Игры</span>
+          <span id="nav-games" class="text-[10px] font-semibold">Игры</span>
         </button>
         <button data-tab="arena" onclick="switchTab('arena')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
           <span class="text-base leading-none mb-1">🎰</span>
-          <span class="text-[10px] font-semibold">Арена</span>
+          <span id="nav-arena" class="text-[10px] font-semibold">Арена</span>
         </button>
         <button data-tab="tasks" onclick="switchTab('tasks')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
           <span class="text-base leading-none mb-1">⚡</span>
-          <span class="text-[10px] font-semibold">Задания</span>
+          <span id="nav-tasks" class="text-[10px] font-semibold">Задания</span>
         </button>
         <button data-tab="friends" onclick="switchTab('friends')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
           <span class="text-base leading-none mb-1">🤝</span>
-          <span class="text-[10px] font-semibold">Друзья</span>
+          <span id="nav-friends" class="text-[10px] font-semibold">Друзья</span>
         </button>
         <button data-tab="wallet" onclick="switchTab('wallet')" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
-          <span class="text-base leading-none mb-1">💎</span>
-          <span class="text-[10px] font-semibold">Кошелек</span>
+          <span class="text-base leading-none mb-1">🏆</span>
+          <span id="nav-wallet" class="text-[10px] font-semibold">Призы</span>
         </button>
       </div>
     </nav>
@@ -188,16 +190,339 @@
   <script>
     const tg = window.Telegram?.WebApp;
     const BOT_USERNAME = 'TonLogicAppBot';
+
     const RU_KEYBOARD = [
       ['Й','Ц','У','К','Е','Н','Г','Ш','Щ','З','Х','Ъ'],
       ['Ф','Ы','В','А','П','Р','О','Л','Д','Ж','Э'],
       ['Я','Ч','С','М','И','Т','Ь','Б','Ю','⌫']
+    ];
+    const EN_KEYBOARD = [
+      ['Q','W','E','R','T','Y','U','I','O','P'],
+      ['A','S','D','F','G','H','J','K','L'],
+      ['Z','X','C','V','B','N','M','⌫']
     ];
     const GROUP_COLORS = {
       yellow: 'bg-[#ffd700]/20 border-[#ffd700]/60 text-[#ffe66d]',
       green:  'bg-[#39ff14]/18 border-[#39ff14]/55 text-[#86ff6b]',
       blue:   'bg-[#00f0ff]/18 border-[#00f0ff]/55 text-[#7ef7ff]',
       purple: 'bg-[#9d4edd]/25 border-[#9d4edd]/65 text-[#e0aaff]'
+    };
+
+    const I18N = {
+      ru: {
+        nav: { games: 'Игры', arena: 'Арена', tasks: 'Задания', friends: 'Друзья', wallet: 'Призы' },
+        daysShort: 'дн.',
+        raffleBar: '🎟 Розыгрыш',
+        weeklyBar: '🏆 Топ недели',
+        dayLabel: 'День',
+        solvedOf3: 'Пройдено {done} из 3 игр',
+        streakMult: 'Множитель стрика',
+        perfectDay: 'Бонус «Идеальный день»',
+        claimed: 'Забрано ✓',
+        freeWheelSpin: '+ Спин Колеса 🎡',
+        play: 'Играть',
+        secondChance: '2-й шанс',
+        wTitle: '5 букв',
+        wDesc: '1 попытка в день · 6 строк на слово',
+        cTitle: 'Связи 4×4',
+        cDesc: 'Найди 4 скрытые группы · {lives} жизни',
+        zTitle: 'Один путь 6×6',
+        zDesc: 'Лазерные барьеры · +50% быстрее 40 сек',
+        raffleCardTitle: '🎟 Розыгрыш банка в 00:05 UTC',
+        raffleCardSub: '100 IQ = 1 билет · до 10 победителей каждый вечер',
+        myTickets: 'Мои билеты',
+        winChance: 'Шанс сегодня',
+        openTopBtn: '🏆 Топ-10 и победители →',
+        x2Title: '⚡ Буст «+250 IQ к играм»',
+        x2Sub: 'Посмотри ролик AdsGram и получи +250 IQ (+2 билета)',
+        shareTitle: '📤 Карточка результата (без спойлеров)',
+        shareBadge: 'Реф-вызов',
+        shareBtn: 'Поделиться результатом в Telegram',
+        back: '← Назад',
+        video: 'Видео',
+        secretWord: '🔒 Секретное слово',
+        wordleWon: '✓ Слово дня разгадано!',
+        wordleClosed: 'Основной раунд закрыт до 00:00 UTC.',
+        unlockSecret: '🔒 Открыть секретное слово (+120 IQ)',
+        continueSecret: '🔒 Продолжить секретное слово',
+        secretDone: '✓ Секретное слово пройдено (+120 IQ)',
+        secretOver: 'Секретный раунд завершён',
+        vipFree: 'VIP Бесплатно',
+        outOfTries: 'Попытки закончились',
+        retryWordle: '🔄 Второй шанс (+2 строки)',
+        retryLimit: 'Лимит вторых шансов исчерпан (2/2).',
+        backToGames: 'Вернуться к играм',
+        checkWord: 'ПРОВЕРИТЬ СЛОВО',
+        need5Letters: 'Введи слово из 5 букв',
+        hintLabel: '💡 Подсказка:',
+        connSubtitle: 'Объедини 16 слов в 4 скрытые группы',
+        connWon: '✓ Все 4 группы найдены!',
+        outOfLives: 'Жизни закончились',
+        retryConn: '🔄 Второй шанс (+2 жизни)',
+        attempts: 'Попытки:',
+        shuffle: 'Перемешать',
+        reset: 'Сбросить',
+        submit: 'Проверить',
+        max4Words: 'Можно выбрать ровно 4 слова',
+        zipHintBtn: '💡 +3 шага',
+        zipGoal: 'От 1 до {max} через все 36 клеток',
+        zipWon: '⚡ Лабиринт пройден за {time}!',
+        zipSpeedWon: 'Получен спидран-бонус +50% IQ!',
+        zipClosed: 'Уровень закрыт до 00:00 UTC.',
+        zipLasers: '🔴 Красные лазеры — стены',
+        stepBack: '↶ Шаг назад',
+        resetPath: 'Сбросить путь',
+        zipFirstPoint: 'Сначала пройди точку {n}!',
+        zipLastPoint: 'Точка {n} должна быть последней (36/36)!',
+        burnedToday: '🔥 Сожжено сегодня в Арене:',
+        minesTab: '💣 Кибер-Мины',
+        wheelTab: '🎡 Колесо дня',
+        rounds: 'Раунды',
+        leftShort: 'ост.',
+        dayProfit: 'Профит дня',
+        nextStep: 'След. шаг',
+        cashoutBtn: '💰 Забрать {amt} IQ ({mult}x)',
+        openOneCell: 'Открой хотя бы 1 клетку',
+        mineCountLabel: 'Количество мин:',
+        betLabel: 'Ставка (до {max} IQ):',
+        fairServer: 'Честный сервер · Макс. x10',
+        playForBet: 'Играть на {bet} IQ',
+        restoreRounds: '🎬 +5 раундов за видео ({used}/3)',
+        wheelJackpot: 'Главный приз: +2 000 IQ (+20 билетов)',
+        wheelFreeUsed: '✓ Бесплатный спин использован',
+        wheelFreeReady: '🎁 Крутить бесплатно (3/3 игр)',
+        wheelFreeLocked: '🔒 Откроется после 3/3 игр',
+        wheelAdSpin: '🎬 Спин за видео (осталось {left}/3)',
+        wheelIqSpin: '⚡ Риск-спин за 250 IQ',
+        wheelDropped: 'Выпало:',
+        tasksLockedTitle: 'Задания пока закрыты',
+        tasksLockedSub: 'Пройди хотя бы 1 головоломку дня, чтобы открыть сундуки и партнёрские задания.',
+        goToGames: '🧠 К играм дня',
+        chestTitle: '🎁 Сундук дня (AdsGram)',
+        chestSub: 'Посмотри видео и забери +200 IQ',
+        doneBtn: 'Готово ✓',
+        openBtn: '🎬 Открыть',
+        partnerTasksTitle: 'Партнёрские задания',
+        holdBadge: '30% сразу · 70% холд 48ч',
+        noTasks: 'Активных партнёрских заданий сейчас нет — загляни позже или открой Сундук дня!',
+        paidFull: '✓ Выплачено полностью',
+        holdStatus: '✓ +{inst} сразу · {hold} в холде 48ч',
+        openLink: 'Открыть',
+        verifyBtn: 'Проверить',
+        friendsTitle: 'Приглашай друзей',
+        friendRule1: '+500 IQ (+5 билетов) — когда друг сыграет 3 дня или выполнит 1 задание',
+        friendRule2: '+10% автоматически — с каждой его игры и видео-буста',
+        copy: 'Копировать',
+        copied: 'Скопировано!',
+        inviteBtn: '⚔️ Пригласить друга в Telegram',
+        yourFriends: 'Твои друзья',
+        noFriendsTitle: 'Пока нет приглашённых друзей',
+        noFriendsSub: 'Отправь ссылку другу или поделись карточкой дня — друзья появятся здесь автоматически.',
+        activeFriend: 'Активный друг (+500 IQ получено)',
+        activeDaysProg: 'Активных дней: {n}/3',
+        ticketsTodayLabel: 'Билеты сегодня',
+        realBalanceLabel: 'Реальный счет',
+        topTab: '🏆 Топ-10 недели',
+        winnersTab: '🎉 Победители',
+        weeklyPoolLabel: 'Призовой фонд Топ-10 (выплата в Вс):',
+        weeklyYourIq: 'Твои очки недели:',
+        noTopYet: 'Рейтинг недели пока пуст — реши первую игру и займи 1-е место!',
+        noWinnersYet: 'Первый розыгрыш банка пройдёт сегодня в 00:05 UTC!',
+        dailyRaffleTag: 'Розыгрыш дня',
+        weeklyTopTag: 'Топ недели',
+        walletTitle: '🔗 TON-кошелек (1 кошелек = 1 аккаунт)',
+        bound: 'Привязан ✓',
+        save: 'Сохранить',
+        withdrawTitle: 'Вывод призов',
+        trialTitle: '🎁 Пробный вывод — $0.50 (Gift)',
+        trialReq: 'Активных дней: {d}/3',
+        mainTitle: '💎 Вывод в TON — от $2.50',
+        mainReq: 'Через CryptoBot на привязанный кошелек',
+        withdrawBtn: 'Вывести',
+        usedBtn: 'Использован',
+        shopTitle: 'Магазин Telegram Stars',
+        vipTitle: '👑 VIP-пропуск (30 дней)',
+        vipSub: 'x2 билетов в розыгрыше, бесплатные 2-е шансы, +1 жизнь в Связях, ставка 500 IQ',
+        activeBtn: 'Активен ✓',
+        freezeTitle: '❄️ Заморозка стрика',
+        freezeSub: 'Сохранит твою серию, если пропустишь день',
+        hintsPackTitle: '💡 Пакет 10 подсказок',
+        hintsPackSub: 'Работают во всех 3 головоломках без видео',
+        starsStage3: 'Оплата Stars подключится следующим шагом (вебхук бота)',
+        inactivityNote: '35% выручки проекта идет в призовой фонд: 70% — ежедневный розыгрыш, 30% — Топ-10 недели.',
+        adSubtitle: 'Реклама пополняет призовой банк розыгрыша',
+        adCountdown: 'Награда через {sec} сек...',
+        outsideTitle: 'TonLogic работает внутри Telegram',
+        outsideSub: 'Для честного розыгрыша и защиты призового фонда открой приложение через официального бота.',
+        outsideBtn: 'Открыть @TonLogicAppBot',
+        wheelLabels: {
+          miss:    ['МИМО',    '0 IQ'],
+          mini:    ['+50 IQ',  'Мини'],
+          base:    ['+120 IQ', 'База'],
+          hint:    ['💡 +1',   'Подсказка'],
+          plus:    ['+250 IQ', 'Плюс'],
+          big:     ['+500 IQ', 'Крупный'],
+          boost:   ['x1.5 ⚡', 'На завтра'],
+          jackpot: ['+2000',   'ДЖЕКПОТ']
+        }
+      },
+      en: {
+        nav: { games: 'Games', arena: 'Arena', tasks: 'Tasks', friends: 'Friends', wallet: 'Prizes' },
+        daysShort: 'd',
+        raffleBar: '🎟 Raffle',
+        weeklyBar: '🏆 Weekly Top',
+        dayLabel: 'Day',
+        solvedOf3: 'Solved {done} of 3 puzzles',
+        streakMult: 'Streak boost',
+        perfectDay: 'Perfect Day Bonus',
+        claimed: 'Claimed ✓',
+        freeWheelSpin: '+ Free Wheel Spin 🎡',
+        play: 'Play',
+        secondChance: '2nd chance',
+        wTitle: '5 Letters',
+        wDesc: '1 try per day · 6 rows to guess',
+        cTitle: 'Connections 4×4',
+        cDesc: 'Find 4 hidden groups · {lives} lives',
+        zTitle: 'One Path 6×6',
+        zDesc: 'Laser walls · +50% under 40s',
+        raffleCardTitle: '🎟 Daily Prize Raffle at 00:05 UTC',
+        raffleCardSub: '100 IQ = 1 ticket · up to 10 winners every night',
+        myTickets: 'My tickets',
+        winChance: 'Today odds',
+        openTopBtn: '🏆 Weekly Top-10 & Winners →',
+        x2Title: '⚡ Daily Boost (+250 IQ)',
+        x2Sub: 'Watch 1 AdsGram video and claim +250 IQ (+2 tickets)',
+        shareTitle: '📤 Share Card (spoiler-free)',
+        shareBadge: 'Challenge',
+        shareBtn: 'Share result on Telegram',
+        back: '← Back',
+        video: 'Video',
+        secretWord: '🔒 Secret Word',
+        wordleWon: '✓ Daily word solved!',
+        wordleClosed: 'Main round closed until 00:00 UTC.',
+        unlockSecret: '🔒 Unlock Secret Word (+120 IQ)',
+        continueSecret: '🔒 Continue Secret Word',
+        secretDone: '✓ Secret word solved (+120 IQ)',
+        secretOver: 'Secret round finished',
+        vipFree: 'VIP Free',
+        outOfTries: 'Out of tries',
+        retryWordle: '🔄 Second Chance (+2 rows)',
+        retryLimit: 'Second chance limit reached (2/2).',
+        backToGames: 'Back to puzzles',
+        checkWord: 'CHECK WORD',
+        need5Letters: 'Enter a 5-letter word',
+        hintLabel: '💡 Hint:',
+        connSubtitle: 'Group 16 words into 4 hidden categories',
+        connWon: '✓ All 4 groups solved!',
+        outOfLives: 'Out of lives',
+        retryConn: '🔄 Second Chance (+2 lives)',
+        attempts: 'Lives:',
+        shuffle: 'Shuffle',
+        reset: 'Clear',
+        submit: 'Submit',
+        max4Words: 'Select exactly 4 words',
+        zipHintBtn: '💡 +3 steps',
+        zipGoal: 'Connect 1 to {max} across all 36 cells',
+        zipWon: '⚡ Maze solved in {time}!',
+        zipSpeedWon: 'Speedrun bonus +50% IQ earned!',
+        zipClosed: 'Level closed until 00:00 UTC.',
+        zipLasers: '🔴 Red lasers block your path',
+        stepBack: '↶ Undo',
+        resetPath: 'Reset path',
+        zipFirstPoint: 'Reach checkpoint {n} first!',
+        zipLastPoint: 'Checkpoint {n} must be the last cell (36/36)!',
+        burnedToday: '🔥 Burned in Arena today:',
+        minesTab: '💣 Cyber-Mines',
+        wheelTab: '🎡 Daily Wheel',
+        rounds: 'Rounds',
+        leftShort: 'left',
+        dayProfit: 'Day Profit',
+        nextStep: 'Next tile',
+        cashoutBtn: '💰 Cashout {amt} IQ ({mult}x)',
+        openOneCell: 'Reveal at least 1 tile',
+        mineCountLabel: 'Number of mines:',
+        betLabel: 'Bet (up to {max} IQ):',
+        fairServer: 'Server-fair · Max 10x',
+        playForBet: 'Play for {bet} IQ',
+        restoreRounds: '🎬 +5 rounds via video ({used}/3)',
+        wheelJackpot: 'Grand prize: +2,000 IQ (+20 tickets)',
+        wheelFreeUsed: '✓ Free spin already used',
+        wheelFreeReady: '🎁 Free Spin (3/3 puzzles)',
+        wheelFreeLocked: '🔒 Unlocks after 3/3 puzzles',
+        wheelAdSpin: '🎬 Spin via video ({left}/3 left)',
+        wheelIqSpin: '⚡ Risk Spin for 250 IQ',
+        wheelDropped: 'You won:',
+        tasksLockedTitle: 'Tasks are locked',
+        tasksLockedSub: 'Solve at least 1 daily puzzle to unlock chests and partner tasks.',
+        goToGames: '🧠 Go to Puzzles',
+        chestTitle: '🎁 Daily Chest (AdsGram)',
+        chestSub: 'Watch a short video for +200 IQ',
+        doneBtn: 'Done ✓',
+        openBtn: '🎬 Open',
+        partnerTasksTitle: 'Partner Tasks',
+        holdBadge: '30% instant · 70% held 48h',
+        noTasks: 'No active partner tasks right now — check back later or open the Daily Chest!',
+        paidFull: '✓ Fully paid',
+        holdStatus: '✓ +{inst} now · {hold} held 48h',
+        openLink: 'Open',
+        verifyBtn: 'Verify',
+        friendsTitle: 'Invite Friends',
+        friendRule1: '+500 IQ (+5 tickets) once a friend plays 3 days or finishes 1 task',
+        friendRule2: '+10% passively from their daily puzzles & video boosts',
+        copy: 'Copy',
+        copied: 'Copied!',
+        inviteBtn: '⚔️ Invite Friend on Telegram',
+        yourFriends: 'Your Friends',
+        noFriendsTitle: 'No invited friends yet',
+        noFriendsSub: 'Share your invite link or daily score card — friends appear here automatically.',
+        activeFriend: 'Active friend (+500 IQ earned)',
+        activeDaysProg: 'Active days: {n}/3',
+        ticketsTodayLabel: 'Tickets Today',
+        realBalanceLabel: 'Real Balance',
+        topTab: '🏆 Weekly Top-10',
+        winnersTab: '🎉 Winners',
+        weeklyPoolLabel: 'Weekly Top-10 Pool (paid Sunday):',
+        weeklyYourIq: 'Your weekly IQ:',
+        noTopYet: 'Leaderboard is open — solve today’s puzzle to take #1!',
+        noWinnersYet: 'First daily raffle draws tonight at 00:05 UTC!',
+        dailyRaffleTag: 'Daily Raffle',
+        weeklyTopTag: 'Weekly Top',
+        walletTitle: '🔗 TON Wallet (1 wallet = 1 account)',
+        bound: 'Linked ✓',
+        save: 'Save',
+        withdrawTitle: 'Withdraw Prizes',
+        trialTitle: '🎁 Trial Payout — $0.50 (Gift)',
+        trialReq: 'Active days: {d}/3',
+        mainTitle: '💎 TON Payout — from $2.50',
+        mainReq: 'Sent in TON via CryptoBot',
+        withdrawBtn: 'Withdraw',
+        usedBtn: 'Used',
+        shopTitle: 'Telegram Stars Shop',
+        vipTitle: '👑 VIP Pass (30 days)',
+        vipSub: '2x raffle tickets, free 2nd chances, +1 Connections life, 500 IQ max bet',
+        activeBtn: 'Active ✓',
+        freezeTitle: '❄️ Streak Freeze',
+        freezeSub: 'Protects your streak if you miss a day',
+        hintsPackTitle: '💡 10 Hints Pack',
+        hintsPackSub: 'Use across all 3 puzzles without ads',
+        starsStage3: 'Real Stars payments connect in the next step (bot webhook)',
+        inactivityNote: '35% of project revenue funds prizes: 70% Daily Raffle + 30% Weekly Top-10.',
+        adSubtitle: 'Ads directly fund tonight’s prize raffle',
+        adCountdown: 'Reward in {sec}s...',
+        outsideTitle: 'TonLogic runs inside Telegram',
+        outsideSub: 'Open the official Telegram bot for fair raffles and prize pool protection.',
+        outsideBtn: 'Open @TonLogicAppBot',
+        wheelLabels: {
+          miss:    ['MISS',    '0 IQ'],
+          mini:    ['+50 IQ',  'Mini'],
+          base:    ['+120 IQ', 'Base'],
+          hint:    ['💡 +1',   'Hint'],
+          plus:    ['+250 IQ', 'Plus'],
+          big:     ['+500 IQ', 'Big Win'],
+          boost:   ['x1.5 ⚡', 'Tomorrow'],
+          jackpot: ['+2000',   'JACKPOT']
+        }
+      }
     };
 
     try {
@@ -217,26 +542,23 @@
       } catch (e) {}
     }
 
-    /*************************************************************************
-     * CLIENT UI STATE (AUTHORITATIVE DATA COMES FROM /api/app)
-     *************************************************************************/
     let serverState = null;
     let currentTab = 'games';
     let arenaSubTab = 'mines';
+    let prizesSubTab = 'top';
     let activeGame = null;
     let isBusy = false;
 
-    // Local interactive buffers (not authoritative)
     let wordleInput = '';
     let wordleInBonus = false;
     let connOrder = [];
+    let connOrderKey = '';
     let connSelected = [];
     let zipPath = [[0, 0]];
     let isZipDragging = false;
     let localTimers = { wordle: 0, connections: 0, zip: 0 };
     let timerInterval = null;
 
-    // Arena local UI state
     let minesBet = 50;
     let minesCount = 5;
     let lastExplosion = null;
@@ -245,9 +567,20 @@
     let wheelLastWin = '';
     let toastTimer = null;
 
-    /*************************************************************************
-     * API CLIENT
-     *************************************************************************/
+    function getLang() {
+      return serverState?.user?.lang === 'en' ? 'en' : 'ru';
+    }
+
+    function t(key, vars = {}) {
+      const dict = I18N[getLang()] || I18N.ru;
+      let str = key.split('.').reduce((o, k) => o?.[k], dict);
+      if (typeof str !== 'string') return key;
+      for (const [k, v] of Object.entries(vars)) {
+        str = str.replaceAll(`{${k}}`, String(v));
+      }
+      return str;
+    }
+
     async function apiCall(action, payload = {}) {
       const initData = tg?.initData || '';
       if (!initData) {
@@ -267,33 +600,38 @@
         const data = await res.json();
         if (!res.ok) {
           haptic('error');
-          showToast(data.error || 'Ошибка сервера', 'magenta');
+          showToast(data.error || 'Server error', 'magenta');
           return null;
         }
         if (data.state) {
-          const prevDay = serverState?.todayStr;
           serverState = data.state;
-          if (prevDay !== serverState.todayStr || connOrder.length === 0) {
+          const nextKey = `${serverState.todayStr}_${serverState.progress.connections.lang}`;
+          if (connOrderKey !== nextKey) {
             connOrder = [...serverState.progress.connections.boardWords];
+            connOrderKey = nextKey;
+            connSelected = [];
           }
           localTimers.wordle = Math.max(localTimers.wordle, serverState.progress.wordle.timeSec || 0);
           localTimers.connections = Math.max(localTimers.connections, serverState.progress.connections.timeSec || 0);
           localTimers.zip = Math.max(localTimers.zip, serverState.progress.zip.timeSec || 0);
-          if (serverState.progress.zip.status === 'won') {
-            zipPath = [[0, 0]];
-          }
         }
-        if (data.toast) {
-          showToast(data.toast, data.tone || 'cyan');
-        }
+        if (data.toast) showToast(data.toast, data.tone || 'cyan');
         updateHeader();
         return data;
       } catch (e) {
-        showToast('Нет связи с сервером. Попробуй еще раз', 'magenta');
+        showToast(getLang() === 'en' ? 'Connection error. Try again' : 'Нет связи с сервером. Попробуй еще раз', 'magenta');
         return null;
       } finally {
         isBusy = false;
       }
+    }
+
+    async function toggleLanguage() {
+      if (!serverState || isBusy) return;
+      const next = getLang() === 'ru' ? 'en' : 'ru';
+      wordleInput = '';
+      const res = await apiCall('set_lang', { lang: next });
+      if (res) { haptic('light'); render(); }
     }
 
     function renderOutsideTelegram() {
@@ -301,20 +639,15 @@
       document.getElementById('main-content').innerHTML = `
         <div class="glass-cyan rounded-3xl p-6 text-center mt-10">
           <div class="text-4xl mb-3">⚡</div>
-          <h1 class="font-display font-bold text-xl text-white">TonLogic работает внутри Telegram</h1>
-          <p class="text-xs text-slate-300 mt-2 leading-relaxed">
-            Для защиты баланса и честного призового фонда вход возможен только через официального бота Telegram.
-          </p>
+          <h1 class="font-display font-bold text-xl text-white">${t('outsideTitle')}</h1>
+          <p class="text-xs text-slate-300 mt-2 leading-relaxed">${t('outsideSub')}</p>
           <a href="https://t.me/${BOT_USERNAME}/app" class="mt-5 block w-full py-3 rounded-xl btn-cyan font-display font-bold text-sm">
-            Открыть @${BOT_USERNAME}
+            ${t('outsideBtn')}
           </a>
         </div>
       `;
     }
 
-    /*************************************************************************
-     * HELPERS, TOASTS, MODALS, ADSGRAM HOOK (READY FOR STAGE 3 SDK)
-     *************************************************************************/
     function formatNum(n) {
       return Math.round(Number(n || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     }
@@ -359,19 +692,16 @@
       r.classList.add('hidden'); r.classList.remove('flex');
     }
 
-    function copyText(text, msg = 'Скопировано!') {
+    function copyText(text, msg) {
       try {
         const ta = document.createElement('textarea');
         ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.focus(); ta.select();
         document.execCommand('copy'); document.body.removeChild(ta);
-        haptic('success'); showToast(msg, 'cyan');
-      } catch (e) {
-        showToast('Не удалось скопировать', 'magenta');
-      }
+        haptic('success'); showToast(msg || t('copied'), 'cyan');
+      } catch (e) {}
     }
 
-    // Hook for AdsGram Rewarded Video (in Stage 3 we plug real window.Adsgram.init({ blockId }))
     function showRewardedAd(label, onSuccess) {
       let left = 3;
       openModal(`
@@ -383,12 +713,12 @@
           <div class="w-full h-32 rounded-2xl bg-gradient-to-br from-[#0E1426] via-[#1b1236] to-[#082233] border border-white/10 flex flex-col items-center justify-center p-4 mb-3">
             <div class="text-3xl mb-1">🎬</div>
             <div class="font-display font-bold text-sm text-white">${label}</div>
-            <div class="text-[11px] text-slate-400 mt-1">Реклама пополняет призовой банк дня</div>
+            <div class="text-[11px] text-slate-400 mt-1">${t('adSubtitle')}</div>
           </div>
           <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden mb-3">
             <div id="ad-prog" class="h-full bg-gradient-to-r from-[#00f0ff] to-[#9d4edd] transition-all duration-1000" style="width:15%"></div>
           </div>
-          <div id="ad-cnt" class="text-xs font-mono font-bold text-[#ffd700]">Награда через ${left} сек...</div>
+          <div id="ad-cnt" class="text-xs font-mono font-bold text-[#ffd700]">${t('adCountdown', { sec: left })}</div>
         </div>
       `);
       const iv = setInterval(() => {
@@ -397,7 +727,7 @@
         const c = document.getElementById('ad-cnt');
         if (p) p.style.width = `${Math.min(100, ((3 - left) / 3) * 100)}%`;
         if (left > 0) {
-          if (c) c.textContent = `Награда через ${left} сек...`;
+          if (c) c.textContent = t('adCountdown', { sec: left });
         } else {
           clearInterval(iv);
           closeModal();
@@ -406,20 +736,23 @@
       }, 1000);
     }
 
-    /*************************************************************************
-     * HEADER, NAV & TIMERS
-     *************************************************************************/
     function updateHeader() {
       if (!serverState) return;
       const u = serverState.user;
       const eco = serverState.economy;
-      document.getElementById('header-iq').textContent = `${formatNum(u.iqToday)} IQ`;
+      document.getElementById('lang-btn').textContent = getLang().toUpperCase();
+      document.getElementById('header-iq').textContent = `${eco.myTickets} (${formatNum(u.iqToday)})`;
       document.getElementById('header-usd').textContent = `$${u.usdBalance.toFixed(2)}`;
-      document.getElementById('header-streak').textContent = `🔥 ${u.streakDays} дн. · x${u.streakMult}`;
+      document.getElementById('header-streak').textContent = `🔥 ${u.streakDays}${t('daysShort')} · x${u.streakMult}`;
       document.getElementById('header-hints').textContent = `💡 ${u.hints}`;
       document.getElementById('header-vip-badge').classList.toggle('hidden', !u.vip);
       document.getElementById('economy-bar').innerHTML =
-        `Банк дня: <span class="text-[#39ff14] font-bold">$${eco.prizePoolUsd.toFixed(2)}</span> · Курс: <span class="text-[#00f0ff] font-bold">~$${eco.estRatePer1000.toFixed(4)} / 1000 IQ</span>`;
+        `${t('raffleBar')}: <span class="text-[#39ff14] font-bold">$${eco.dailyRafflePoolUsd.toFixed(2)}</span> · ${t('weeklyBar')}: <span class="text-[#ffd700] font-bold">$${eco.weeklyPoolUsd.toFixed(2)}</span>`;
+
+      ['games', 'arena', 'tasks', 'friends', 'wallet'].forEach(k => {
+        const lbl = document.getElementById(`nav-${k}`);
+        if (lbl) lbl.textContent = t(`nav.${k}`);
+      });
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const isAct = btn.dataset.tab === currentTab && !activeGame;
@@ -431,7 +764,7 @@
 
     function updateUtcCountdown() {
       const now = new Date();
-      const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0));
+      const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 5, 0));
       const diff = Math.max(0, Math.floor((next - now) / 1000));
       const h = String(Math.floor(diff / 3600)).padStart(2, '0');
       const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
@@ -502,37 +835,36 @@
       if (currentTab === 'wallet') return renderWalletTab(el);
     }
 
-    /*************************************************************************
-     * SHARE CARD (REAL USER ID & REAL RESULTS)
-     *************************************************************************/
     function buildShareCard() {
       const p = serverState.progress;
       const u = serverState.user;
+      const eco = serverState.economy;
       const total = (p.wordle.timeSec || 0) + (p.connections.timeSec || 0) + (p.zip.timeSec || 0);
+      const isEn = getLang() === 'en';
 
-      let wLine = '🔤 5 букв: —';
+      let wLine = `🔤 ${t('wTitle')}: —`;
       if (p.wordle.guesses.length > 0) {
         const last = p.wordle.guesses[p.wordle.guesses.length - 1];
         const sq = last.eval.map(x => x === 'correct' ? '🟩' : (x === 'present' ? '🟨' : '⬜')).join('');
         wLine = `🔤 ${sq} (${p.wordle.status === 'won' ? `${p.wordle.guesses.length}/${p.wordle.maxRows}` : 'X'})`;
       }
 
-      let cLine = '🧩 Связи: —';
+      let cLine = `🧩 ${t('cTitle')}: —`;
       if (p.connections.solvedGroupDetails.length > 0) {
         cLine = `🧩 ${p.connections.solvedGroupDetails.map(g => g.emoji).join('')} (${p.connections.solvedGroupDetails.length}/4)`;
       }
 
       const zLine = p.zip.status === 'won'
-        ? `〰️ ⚡ ${formatTime(p.zip.timeSec)}${p.zip.speedBonusWon ? ' (Спидран!)' : ''}`
-        : '〰️ Один путь: —';
+        ? `〰️ ⚡ ${formatTime(p.zip.timeSec)}${p.zip.speedBonusWon ? (isEn ? ' (Speedrun!)' : ' (Спидран!)') : ''}`
+        : `〰️ ${t('zTitle')}: —`;
 
       return [
-        `🧠 TonLogic · День #${serverState.dayNumber} (${formatTime(total)})`,
+        `🧠 TonLogic · ${t('dayLabel')} #${serverState.dayNumber} (${formatTime(total)})`,
         wLine,
         cLine,
         zLine,
-        `🔥 Серия: ${u.streakDays} дн. · ${formatNum(u.iqToday)} IQ`,
-        `Попробуй быстрее 👇`,
+        `🔥 ${u.streakDays}${t('daysShort')} · 🎟 ${eco.myTickets} ${isEn ? 'tickets' : 'билетов'}`,
+        isEn ? 'Can you beat my time? 👇' : 'Попробуй быстрее 👇',
         `https://t.me/${BOT_USERNAME}/app?startapp=ref_${u.tgId}`
       ].join('\n');
     }
@@ -543,13 +875,14 @@
     function renderGamesTab(el) {
       const p = serverState.progress;
       const u = serverState.user;
+      const eco = serverState.economy;
       const done = countDone();
 
       const card = (id, icon, title, desc, base, status, timeSec, accent) => {
         const rew = Math.round(base * u.streakMult);
-        let badge = `<span class="px-2.5 py-1 rounded-lg bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/40 text-[11px] font-bold">Играть</span>`;
+        let badge = `<span class="px-2.5 py-1 rounded-lg bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/40 text-[11px] font-bold">${t('play')}</span>`;
         if (status === 'won') badge = `<span class="px-2.5 py-1 rounded-lg bg-[#39ff14]/15 text-[#39ff14] border border-[#39ff14]/45 text-[11px] font-bold">✓ ${formatTime(timeSec)}</span>`;
-        else if (status === 'lost') badge = `<span class="px-2.5 py-1 rounded-lg bg-[#ff2a85]/18 text-[#ff85b8] border border-[#ff2a85]/45 text-[11px] font-bold">2-й шанс</span>`;
+        else if (status === 'lost') badge = `<span class="px-2.5 py-1 rounded-lg bg-[#ff2a85]/18 text-[#ff85b8] border border-[#ff2a85]/45 text-[11px] font-bold">${t('secondChance')}</span>`;
         return `
           <div onclick="openGameView('${id}')" class="glass-card rounded-2xl p-3.5 border ${accent} active:scale-[0.98] transition cursor-pointer flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
@@ -568,14 +901,15 @@
       };
 
       el.innerHTML = `
-        <div class="glass-cyan rounded-3xl p-4 mb-3.5">
-          <div class="flex items-start justify-between gap-2 mb-2.5">
+        <!-- DAILY RAFFLE + PROGRESS BANNER -->
+        <div class="glass-cyan rounded-3xl p-4 mb-3">
+          <div class="flex items-start justify-between gap-2 mb-2">
             <div>
-              <div class="text-[10px] font-bold uppercase tracking-wider text-[#00f0ff]">День #${serverState.dayNumber} · ${u.firstName}</div>
-              <div class="font-display font-bold text-lg text-white mt-0.5">Пройдено ${done} из 3 игр</div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-[#00f0ff]">${t('dayLabel')} #${serverState.dayNumber} · ${u.firstName}</div>
+              <div class="font-display font-bold text-lg text-white mt-0.5">${t('solvedOf3', { done })}</div>
             </div>
             <div class="text-right">
-              <div class="text-[10px] text-slate-400">Множитель стрика</div>
+              <div class="text-[10px] text-slate-400">${t('streakMult')}</div>
               <div class="font-display font-bold text-sm text-[#ffd700]">🔥 x${u.streakMult}</div>
             </div>
           </div>
@@ -583,38 +917,54 @@
             <div class="h-full bg-gradient-to-r from-[#00f0ff] via-[#9d4edd] to-[#39ff14] transition-all duration-500" style="width:${Math.round((done / 3) * 100)}%"></div>
           </div>
           <div class="flex items-center justify-between text-[11px]">
-            <span class="text-slate-300">Бонус «Идеальный день»: <b class="text-[#39ff14]">+250 IQ</b></span>
-            <span class="${p.perfectDayClaimed ? 'text-[#39ff14] font-bold' : 'text-slate-400'}">${p.perfectDayClaimed ? 'Забрано ✓' : '+ Спин Колеса 🎡'}</span>
+            <span class="text-slate-300">${t('perfectDay')}: <b class="text-[#39ff14]">+250 IQ</b></span>
+            <span class="${p.perfectDayClaimed ? 'text-[#39ff14] font-bold' : 'text-slate-400'}">${p.perfectDayClaimed ? t('claimed') : t('freeWheelSpin')}</span>
+          </div>
+        </div>
+
+        <!-- TONIGHT'S RAFFLE TICKETS SUMMARY -->
+        <div onclick="switchTab('wallet')" class="glass-purple rounded-2xl p-3 mb-3.5 cursor-pointer active:scale-[0.98] transition">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="font-display font-bold text-xs text-white">${t('raffleCardTitle')}</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">${t('raffleCardSub')}</div>
+            </div>
+            <div class="text-right shrink-0 ml-2">
+              <div class="font-display font-bold text-sm text-[#39ff14]">$${eco.dailyRafflePoolUsd.toFixed(2)}</div>
+              <div class="text-[10px] text-[#00f0ff] font-bold">🎟 ${eco.myTickets} ${u.vip ? '(x2)' : ''}</div>
+            </div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[10px]">
+            <span class="text-slate-300">${t('winChance')}: <b class="text-[#ffd700]">${eco.winChancePct}%</b></span>
+            <span class="text-[#00f0ff] font-bold">${t('openTopBtn')}</span>
           </div>
         </div>
 
         <div class="space-y-2.5 mb-4">
-          ${card('wordle', '🔤', '5 букв', '1 попытка в день · 6 строк на слово', 150, p.wordle.status, p.wordle.timeSec, 'border-[#00f0ff]/25')}
-          ${card('connections', '🧩', 'Связи 4×4', `Найди 4 скрытые группы · ${p.connections.maxLives} жизни`, 200, p.connections.status, p.connections.timeSec, 'border-[#9d4edd]/30')}
-          ${card('zip', '〰️', 'Один путь 6×6', 'Лазерные барьеры · +50% быстрее 40 сек', 150, p.zip.status, p.zip.timeSec, 'border-[#ff2a85]/30')}
+          ${card('wordle', '🔤', t('wTitle'), t('wDesc'), 150, p.wordle.status, p.wordle.timeSec, 'border-[#00f0ff]/25')}
+          ${card('connections', '🧩', t('cTitle'), t('cDesc', { lives: p.connections.maxLives }), 200, p.connections.status, p.connections.timeSec, 'border-[#9d4edd]/30')}
+          ${card('zip', '〰️', t('zTitle'), t('zDesc'), 150, p.zip.status, p.zip.timeSec, 'border-[#ff2a85]/30')}
         </div>
 
         <div class="space-y-2.5">
-          <div class="glass-purple rounded-2xl p-3.5 flex items-center justify-between gap-2.5">
+          <div class="glass-card rounded-2xl p-3.5 border border-[#9d4edd]/30 flex items-center justify-between gap-2.5">
             <div>
-              <div class="font-display font-bold text-xs text-white">⚡ Буст «x2 к играм дня»</div>
-              <div class="text-[11px] text-slate-300 mt-0.5">Посмотри ролик AdsGram и забери <b class="text-[#00f0ff]">+250 IQ</b></div>
+              <div class="font-display font-bold text-xs text-white">${t('x2Title')}</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">${t('x2Sub')}</div>
             </div>
             <button onclick="claimX2Boost()" ${p.x2BoostClaimed ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${p.x2BoostClaimed ? 'bg-white/10 text-slate-400' : 'btn-purple'}">
-              ${p.x2BoostClaimed ? 'Забрано ✓' : '🎬 +250 IQ'}
+              ${p.x2BoostClaimed ? t('claimed') : '🎬 +250 IQ'}
             </button>
           </div>
 
           ${done > 0 ? `
             <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/30">
               <div class="flex items-center justify-between mb-2">
-                <span class="font-display font-bold text-xs text-white">📤 Карточка результата (без спойлеров)</span>
-                <span class="text-[10px] text-[#39ff14] font-bold">Реф-вызов</span>
+                <span class="font-display font-bold text-xs text-white">${t('shareTitle')}</span>
+                <span class="text-[10px] text-[#39ff14] font-bold">${t('shareBadge')}</span>
               </div>
               <pre class="bg-[#070913]/90 rounded-xl p-2.5 text-[11px] font-mono text-slate-200 whitespace-pre-wrap border border-white/5 mb-2.5">${buildShareCard()}</pre>
-              <button onclick="shareCardTelegram()" class="w-full py-2.5 rounded-xl btn-lime text-xs font-bold">
-                Поделиться результатом в Telegram
-              </button>
+              <button onclick="shareCardTelegram()" class="w-full py-2.5 rounded-xl btn-lime text-xs font-bold">${t('shareBtn')}</button>
             </div>
           ` : ''}
         </div>
@@ -625,19 +975,19 @@
       const txt = buildShareCard();
       const url = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT_USERNAME}/app?startapp=ref_${serverState.user.tgId}`)}&text=${encodeURIComponent(txt)}`;
       if (tg?.openTelegramLink) tg.openTelegramLink(url);
-      else copyText(txt, 'Карточка скопирована!');
+      else copyText(txt);
     }
 
     function claimX2Boost() {
-      if (countDone() === 0) { showToast('Сначала пройди хотя бы 1 игру дня!', 'gold'); return; }
-      showRewardedAd('Буст «x2 к играм дня» (+250 IQ)', async () => {
+      if (countDone() === 0) { showToast(t('tasksLockedSub'), 'gold'); return; }
+      showRewardedAd(t('x2Title'), async () => {
         const res = await apiCall('claim_x2_boost');
         if (res) { haptic('success'); render(); }
       });
     }
 
     /*************************************************************************
-     * GAME 1: WORDLE (SERVER-EVALUATED, LARGE KEYBOARD)
+     * GAME 1: WORDLE (RU + EN KEYBOARD)
      *************************************************************************/
     function getKeyStates(evalRows) {
       const rank = { absent: 1, present: 2, correct: 3 };
@@ -655,6 +1005,8 @@
     function renderWordle(el) {
       const w = serverState.progress.wordle;
       const u = serverState.user;
+      const wLang = w.lang === 'en' ? 'en' : 'ru';
+      const keyboard = wLang === 'en' ? EN_KEYBOARD : RU_KEYBOARD;
       const inBonus = wordleInBonus && w.bonusUnlocked;
       const guesses = inBonus ? w.bonusGuesses : w.guesses;
       const maxRows = inBonus ? 6 : w.maxRows;
@@ -684,27 +1036,27 @@
 
       let hintsBanner = '';
       if (!inBonus && Object.keys(w.revealedHints || {}).length > 0 && st === 'idle') {
-        const parts = Object.entries(w.revealedHints).map(([idx, ch]) => `${Number(idx) + 1}-я: ${ch}`);
-        hintsBanner = `<div class="mb-2.5 px-3 py-1.5 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[11px] font-bold text-[#e0aaff] text-center">💡 Подсказка: ${parts.join(' · ')}</div>`;
+        const parts = Object.entries(w.revealedHints).map(([idx, ch]) => `#${Number(idx) + 1}: ${ch}`);
+        hintsBanner = `<div class="mb-2.5 px-3 py-1.5 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[11px] font-bold text-[#e0aaff] text-center">${t('hintLabel')} ${parts.join(' · ')}</div>`;
       }
 
       let bannerHtml = '';
       if (!inBonus && w.status === 'won') {
         bannerHtml = `
           <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/45 mb-3 text-center">
-            <div class="font-display font-bold text-sm text-[#39ff14]">✓ Слово дня разгадано!</div>
-            <div class="text-[11px] text-slate-300 mt-0.5">Основной раунд закрыт до 00:00 UTC.</div>
+            <div class="font-display font-bold text-sm text-[#39ff14]">${t('wordleWon')}</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">${t('wordleClosed')}</div>
             ${w.bonusStatus === 'locked' ? `
               <button onclick="unlockSecretWord()" class="mt-2.5 w-full py-2.5 rounded-xl btn-purple text-xs font-bold">
-                🔒 Открыть секретное слово (+120 IQ) · ${u.vip ? 'VIP Бесплатно' : '🎬 Видео'}
+                ${t('unlockSecret')} · ${u.vip ? t('vipFree') : `🎬 ${t('video')}`}
               </button>
             ` : w.bonusStatus === 'idle' ? `
               <button onclick="wordleInBonus=true; wordleInput=''; render();" class="mt-2.5 w-full py-2.5 rounded-xl btn-cyan text-xs font-bold">
-                🔒 Продолжить секретное слово
+                ${t('continueSecret')}
               </button>
             ` : `
               <div class="mt-2 text-[11px] font-bold ${w.bonusStatus === 'won' ? 'text-[#39ff14]' : 'text-slate-400'}">
-                ${w.bonusStatus === 'won' ? '✓ Секретное слово тоже пройдено (+120 IQ)' : 'Секретный раунд завершён'}
+                ${w.bonusStatus === 'won' ? t('secretDone') : t('secretOver')}
               </div>
             `}
           </div>
@@ -712,21 +1064,21 @@
       } else if (!inBonus && w.status === 'lost') {
         bannerHtml = `
           <div class="glass-magenta rounded-2xl p-3.5 mb-3 text-center">
-            <div class="font-display font-bold text-sm text-[#ff85b8]">Попытки закончились</div>
+            <div class="font-display font-bold text-sm text-[#ff85b8]">${t('outOfTries')}</div>
             ${w.secondChancesUsed < 2 ? `
               <button onclick="wordleSecondChance()" class="mt-2.5 w-full py-2.5 rounded-xl btn-magenta text-xs font-bold">
-                🔄 Второй шанс (+2 строки) · ${u.vip ? 'VIP Бесплатно' : '🎬 Видео'}
+                ${t('retryWordle')} · ${u.vip ? t('vipFree') : `🎬 ${t('video')}`}
               </button>
-            ` : '<div class="mt-2 text-[11px] text-slate-400">Лимит вторых шансов исчерпан (2/2).</div>'}
+            ` : `<div class="mt-2 text-[11px] text-slate-400">${t('retryLimit')}</div>`}
           </div>
         `;
       } else if (inBonus && w.bonusStatus !== 'idle') {
         bannerHtml = `
           <div class="glass-card rounded-2xl p-3.5 border border-[#00f0ff]/40 mb-3 text-center">
             <div class="font-display font-bold text-sm ${w.bonusStatus === 'won' ? 'text-[#39ff14]' : 'text-[#ff85b8]'}">
-              ${w.bonusStatus === 'won' ? '🎉 Секретное слово угадано! +120 IQ' : 'Секретный раунд не пройден'}
+              ${w.bonusStatus === 'won' ? t('secretDone') : t('secretOver')}
             </div>
-            <button onclick="closeGameView()" class="mt-2.5 w-full py-2 rounded-xl btn-cyan text-xs font-bold">Вернуться к играм</button>
+            <button onclick="closeGameView()" class="mt-2.5 w-full py-2 rounded-xl btn-cyan text-xs font-bold">${t('backToGames')}</button>
           </div>
         `;
       }
@@ -735,14 +1087,14 @@
         <div class="flex flex-col justify-between min-h-[calc(100dvh-132px)]">
           <div>
             <div class="flex items-center justify-between mb-3">
-              <button onclick="closeGameView()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-200">← Назад</button>
+              <button onclick="closeGameView()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-200">${t('back')}</button>
               <div class="text-center">
-                <div class="font-display font-bold text-base text-white">${inBonus ? '🔒 Секретное слово' : '5 букв'}</div>
+                <div class="font-display font-bold text-base text-white">${inBonus ? t('secretWord') : t('wTitle')}</div>
                 <div id="active-game-timer" class="text-xs font-mono text-[#00f0ff]">${formatTime(localTimers.wordle)}</div>
               </div>
               ${!inBonus && w.status === 'idle' ? `
                 <button onclick="wordleHint()" class="px-3 py-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-xs font-bold text-[#e0aaff]">
-                  💡 ${u.hints > 0 ? `(${u.hints})` : 'Видео'}
+                  💡 ${u.hints > 0 ? `(${u.hints})` : t('video')}
                 </button>
               ` : '<div class="w-16"></div>'}
             </div>
@@ -755,7 +1107,7 @@
 
           ${st === 'idle' ? `
             <div class="-mx-2.5 pt-2 pb-1 space-y-2">
-              ${RU_KEYBOARD.map((row, rIdx) => `
+              ${keyboard.map((row, rIdx) => `
                 <div class="flex justify-center ${rIdx === 2 ? 'gap-1' : 'gap-[3px]'}">
                   ${row.map(key => {
                     const isBack = key === '⌫';
@@ -765,13 +1117,13 @@
                     else if (ks === 'present') kCls = 'bg-[#ffd700]/25 text-[#ffd700] border-[#ffd700]/65';
                     else if (ks === 'absent') kCls = 'bg-slate-950/90 text-slate-500 border-white/5';
                     if (isBack) kCls = 'bg-[#ff2a85]/18 text-[#ff85b8] border-[#ff2a85]/45';
-                    return `<button onclick="wordleKey('${key}')" class="${isBack ? 'w-[50px] shrink-0 text-lg' : 'flex-1 text-[15px]'} h-[50px] rounded-xl border font-bold flex items-center justify-center active:scale-90 transition ${kCls}">${key}</button>`;
+                    return `<button onclick="wordleKey('${key}')" class="${isBack ? 'w-[52px] shrink-0 text-lg' : 'flex-1 text-[15px]'} h-[50px] rounded-xl border font-bold flex items-center justify-center active:scale-90 transition ${kCls}">${key}</button>`;
                   }).join('')}
                 </div>
               `).join('')}
 
-              <button onclick="wordleKey('ВВОД')" class="w-full h-12 rounded-xl font-display font-bold text-sm tracking-wide transition ${wordleInput.length === 5 ? 'btn-cyan' : 'bg-[#00f0ff]/12 text-[#00f0ff]/80 border border-[#00f0ff]/35'}">
-                ПРОВЕРИТЬ СЛОВО
+              <button onclick="wordleKey('SUBMIT')" class="w-full h-12 rounded-xl font-display font-bold text-sm tracking-wide transition ${wordleInput.length === 5 ? 'btn-cyan' : 'bg-[#00f0ff]/12 text-[#00f0ff]/80 border border-[#00f0ff]/35'}">
+                ${t('checkWord')}
               </button>
             </div>
           ` : ''}
@@ -789,15 +1141,16 @@
         if (wordleInput.length > 0) { wordleInput = wordleInput.slice(0, -1); haptic('light'); render(); }
         return;
       }
-      if (key === 'ВВОД') {
-        if (wordleInput.length < 5) { showToast('Введи слово из 5 букв', 'gold'); haptic('warning'); return; }
+      if (key === 'SUBMIT') {
+        if (wordleInput.length < 5) { showToast(t('need5Letters'), 'gold'); haptic('warning'); return; }
         const word = wordleInput;
         wordleInput = '';
         const res = await apiCall('wordle_guess', { word, bonus: wordleInBonus, timeSec: localTimers.wordle });
         if (res) { haptic('medium'); render(); }
         return;
       }
-      if (wordleInput.length < 5 && /^[А-ЯЁ]$/.test(key)) {
+      const allowedRe = w.lang === 'en' ? /^[A-Z]$/ : /^[А-ЯЁ]$/;
+      if (wordleInput.length < 5 && allowedRe.test(key)) {
         wordleInput += key; haptic('light'); render();
       }
     }
@@ -806,30 +1159,26 @@
       if (serverState.user.hints > 0) {
         apiCall('wordle_hint', { viaAd: false }).then(r => { if (r) render(); });
       } else {
-        showRewardedAd('Подсказка: открыть 1 букву', async () => {
+        showRewardedAd(t('hintLabel'), async () => {
           const r = await apiCall('wordle_hint', { viaAd: true });
           if (r) render();
         });
       }
     }
-
     function wordleSecondChance() {
       const go = async () => { const r = await apiCall('wordle_second_chance'); if (r) render(); };
-      if (serverState.user.vip) go();
-      else showRewardedAd('Второй шанс (+2 строки)', go);
+      if (serverState.user.vip) go(); else showRewardedAd(t('retryWordle'), go);
     }
-
     function unlockSecretWord() {
       const go = async () => {
         const r = await apiCall('wordle_unlock_bonus');
         if (r) { wordleInBonus = true; wordleInput = ''; render(); }
       };
-      if (serverState.user.vip) go();
-      else showRewardedAd('Открыть секретное слово (+120 IQ)', go);
+      if (serverState.user.vip) go(); else showRewardedAd(t('unlockSecret'), go);
     }
 
     /*************************************************************************
-     * GAME 2: CONNECTIONS (SERVER-VALIDATED)
+     * GAME 2: CONNECTIONS (RU + EN)
      *************************************************************************/
     function renderConnections(el) {
       const c = serverState.progress.connections;
@@ -841,38 +1190,38 @@
       if (c.status === 'won') {
         statusBanner = `
           <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/45 mb-3 text-center">
-            <div class="font-display font-bold text-sm text-[#39ff14]">✓ Все 4 группы найдены!</div>
-            <button onclick="closeGameView()" class="mt-2.5 w-full py-2 rounded-xl btn-cyan text-xs font-bold">К остальным играм</button>
+            <div class="font-display font-bold text-sm text-[#39ff14]">${t('connWon')}</div>
+            <button onclick="closeGameView()" class="mt-2.5 w-full py-2 rounded-xl btn-cyan text-xs font-bold">${t('backToGames')}</button>
           </div>
         `;
       } else if (c.status === 'lost') {
         statusBanner = `
           <div class="glass-magenta rounded-2xl p-3.5 mb-3 text-center">
-            <div class="font-display font-bold text-sm text-[#ff85b8]">Жизни закончились</div>
+            <div class="font-display font-bold text-sm text-[#ff85b8]">${t('outOfLives')}</div>
             ${c.secondChancesUsed < 2 ? `
               <button onclick="connSecondChance()" class="mt-2.5 w-full py-2.5 rounded-xl btn-magenta text-xs font-bold">
-                🔄 Второй шанс (+2 жизни) · ${u.vip ? 'VIP Бесплатно' : '🎬 Видео'}
+                ${t('retryConn')} · ${u.vip ? t('vipFree') : `🎬 ${t('video')}`}
               </button>
-            ` : '<div class="mt-2 text-[11px] text-slate-400">Лимит вторых шансов исчерпан (2/2).</div>'}
+            ` : `<div class="mt-2 text-[11px] text-slate-400">${t('retryLimit')}</div>`}
           </div>
         `;
       }
 
       el.innerHTML = `
         <div class="flex items-center justify-between mb-3">
-          <button onclick="closeGameView()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-200">← Назад</button>
+          <button onclick="closeGameView()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-200">${t('back')}</button>
           <div class="text-center">
-            <div class="font-display font-bold text-base text-white">Связи 4×4</div>
+            <div class="font-display font-bold text-base text-white">${t('cTitle')}</div>
             <div id="active-game-timer" class="text-xs font-mono text-[#00f0ff]">${formatTime(localTimers.connections)}</div>
           </div>
           ${c.status === 'idle' ? `
             <button onclick="connHint()" class="px-3 py-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-xs font-bold text-[#e0aaff]">
-              💡 ${u.hints > 0 ? `(${u.hints})` : 'Видео'}
+              💡 ${u.hints > 0 ? `(${u.hints})` : t('video')}
             </button>
           ` : '<div class="w-16"></div>'}
         </div>
 
-        <div class="text-center text-xs text-slate-400 mb-3">Объедини 16 слов в 4 скрытые группы</div>
+        <div class="text-center text-xs text-slate-400 mb-3">${t('connSubtitle')}</div>
         ${statusBanner}
 
         <div class="space-y-2 mb-3">
@@ -899,15 +1248,15 @@
 
         ${c.status === 'idle' ? `
           <div class="flex items-center justify-center gap-2 mb-3.5">
-            <span class="text-xs text-slate-400">Попытки:</span>
+            <span class="text-xs text-slate-400">${t('attempts')}</span>
             <div class="flex items-center gap-1.5">
               ${Array.from({ length: c.maxLives }).map((_, i) => `<span class="w-3 h-3 rounded-full ${i < c.mistakesLeft ? 'bg-[#ff2a85] shadow-[0_0_8px_#ff2a85]' : 'bg-white/10'}"></span>`).join('')}
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <button onclick="shuffleConn()" class="py-3 rounded-xl glass-card text-xs font-bold text-slate-200">Перемешать</button>
-            <button onclick="connSelected=[]; render();" class="py-3 rounded-xl glass-card text-xs font-bold text-slate-200">Сбросить</button>
-            <button onclick="submitConn()" class="py-3 rounded-xl text-xs font-bold ${connSelected.length === 4 ? 'btn-cyan' : 'bg-white/10 text-slate-400'}">Проверить</button>
+            <button onclick="shuffleConn()" class="py-3 rounded-xl glass-card text-xs font-bold text-slate-200">${t('shuffle')}</button>
+            <button onclick="connSelected=[]; render();" class="py-3 rounded-xl glass-card text-xs font-bold text-slate-200">${t('reset')}</button>
+            <button onclick="submitConn()" class="py-3 rounded-xl text-xs font-bold ${connSelected.length === 4 ? 'btn-cyan' : 'bg-white/10 text-slate-400'}">${t('submit')}</button>
           </div>
         ` : ''}
       `;
@@ -918,10 +1267,9 @@
       const idx = connSelected.indexOf(w);
       if (idx >= 0) connSelected.splice(idx, 1);
       else if (connSelected.length < 4) connSelected.push(w);
-      else { showToast('Можно выбрать ровно 4 слова', 'gold'); return; }
+      else { showToast(t('max4Words'), 'gold'); return; }
       haptic('light'); render();
     }
-
     function shuffleConn() {
       for (let i = connOrder.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -929,37 +1277,23 @@
       }
       haptic('light'); render();
     }
-
     async function submitConn() {
       if (isBusy || connSelected.length !== 4) return;
       const words = [...connSelected];
       const res = await apiCall('conn_guess', { words, timeSec: localTimers.connections });
-      if (res) {
-        if (res.matched) { connSelected = []; haptic('success'); }
-        else { haptic('error'); }
-        render();
-      }
+      if (res) { if (res.matched) { connSelected = []; haptic('success'); } else haptic('error'); render(); }
     }
-
     function connHint() {
-      if (serverState.user.hints > 0) {
-        apiCall('conn_hint', { viaAd: false }).then(r => { if (r) render(); });
-      } else {
-        showRewardedAd('Подсказка: подсветить 2 слова', async () => {
-          const r = await apiCall('conn_hint', { viaAd: true });
-          if (r) render();
-        });
-      }
+      if (serverState.user.hints > 0) apiCall('conn_hint', { viaAd: false }).then(r => { if (r) render(); });
+      else showRewardedAd(t('hintLabel'), async () => { const r = await apiCall('conn_hint', { viaAd: true }); if (r) render(); });
     }
-
     function connSecondChance() {
       const go = async () => { const r = await apiCall('conn_second_chance'); if (r) render(); };
-      if (serverState.user.vip) go();
-      else showRewardedAd('Второй шанс (+2 жизни)', go);
+      if (serverState.user.vip) go(); else showRewardedAd(t('retryConn'), go);
     }
 
     /*************************************************************************
-     * GAME 3: ZIP 6x6 WITH LASER BARRIERS (SERVER-VALIDATED)
+     * GAME 3: ZIP 6x6 WITH LASER BARRIERS
      *************************************************************************/
     function findStartCell(cps) {
       for (const [k, v] of Object.entries(cps || {})) {
@@ -967,7 +1301,6 @@
       }
       return [0, 0];
     }
-
     function findWallIdx(walls, r1, c1, r2, c2) {
       return (walls || []).findIndex(([a, b, c, d]) =>
         (a === r1 && b === c1 && c === r2 && d === c2) ||
@@ -1027,31 +1360,31 @@
 
       el.innerHTML = `
         <div class="flex items-center justify-between mb-2.5">
-          <button onclick="closeGameView()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-200">← Назад</button>
+          <button onclick="closeGameView()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-200">${t('back')}</button>
           <div class="text-center">
-            <div class="font-display font-bold text-base text-white">Один путь 6×6</div>
+            <div class="font-display font-bold text-base text-white">${t('zTitle')}</div>
             <div id="active-game-timer" class="text-xs font-mono text-[#00f0ff]">${formatTime(localTimers.zip)}</div>
           </div>
           ${z.status === 'idle' ? `
-            <button onclick="zipHint()" class="px-3 py-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-xs font-bold text-[#e0aaff]">💡 +3 шага</button>
+            <button onclick="zipHint()" class="px-3 py-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-xs font-bold text-[#e0aaff]">${t('zipHintBtn')}</button>
           ` : '<div class="w-16"></div>'}
         </div>
 
         <div class="flex items-center justify-between text-[11px] mb-2.5 px-1">
-          <span class="text-slate-300">От <b class="text-[#00f0ff]">1</b> до <b class="text-[#00f0ff]">${board.maxCheckpoint}</b> через все клетки</span>
+          <span class="text-slate-300">${t('zipGoal', { max: board.maxCheckpoint })}</span>
           <span class="font-mono font-bold text-[#00f0ff]">${zipPath.length} / ${size * size}</span>
         </div>
 
         ${z.status === 'won' ? `
           <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/45 mb-3 text-center">
-            <div class="font-display font-bold text-sm text-[#39ff14]">⚡ Лабиринт пройден за ${formatTime(z.timeSec)}!</div>
-            <div class="text-[11px] text-slate-300 mt-0.5">${z.speedBonusWon ? 'Получен спидран-бонус +50% IQ!' : 'Уровень закрыт до 00:00 UTC.'}</div>
-            <button onclick="closeGameView()" class="mt-2.5 w-full py-2 rounded-xl btn-cyan text-xs font-bold">К остальным играм</button>
+            <div class="font-display font-bold text-sm text-[#39ff14]">${t('zipWon', { time: formatTime(z.timeSec) })}</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">${z.speedBonusWon ? t('zipSpeedWon') : t('zipClosed')}</div>
+            <button onclick="closeGameView()" class="mt-2.5 w-full py-2 rounded-xl btn-cyan text-xs font-bold">${t('backToGames')}</button>
           </div>
         ` : `
           <div class="mb-2.5 px-3 py-1.5 rounded-xl bg-[#ff2a85]/12 border border-[#ff2a85]/35 text-[11px] text-[#ff9ec7] flex items-center justify-between">
-            <span>🔴 Красные лазеры — стены</span>
-            <span class="text-[#ffd700] font-bold">&lt;40с = +50%</span>
+            <span>${t('zipLasers')}</span>
+            <span class="text-[#ffd700] font-bold">&lt;40s = +50%</span>
           </div>
         `}
 
@@ -1065,8 +1398,8 @@
 
         ${z.status === 'idle' ? `
           <div class="grid grid-cols-2 gap-2.5">
-            <button onclick="if(zipPath.length>1){zipPath.pop();haptic('light');render();}" class="py-3 rounded-xl glass-card text-xs font-bold text-slate-200">↶ Шаг назад</button>
-            <button onclick="zipPath=[findStartCell(serverState.progress.zip.board.checkpoints)];haptic('medium');render();" class="py-3 rounded-xl glass-card text-xs font-bold text-[#ff85b8] border border-[#ff2a85]/35">Сбросить путь</button>
+            <button onclick="if(zipPath.length>1){zipPath.pop();haptic('light');render();}" class="py-3 rounded-xl glass-card text-xs font-bold text-slate-200">${t('stepBack')}</button>
+            <button onclick="zipPath=[findStartCell(serverState.progress.zip.board.checkpoints)];haptic('medium');render();" class="py-3 rounded-xl glass-card text-xs font-bold text-[#ff85b8] border border-[#ff2a85]/35">${t('resetPath')}</button>
           </div>
         ` : ''}
       `;
@@ -1116,8 +1449,8 @@
       if (targetCp) {
         let highest = 1;
         zipPath.forEach(([pr, pc]) => { const cp = board.checkpoints[`${pr},${pc}`]; if (cp && cp > highest) highest = cp; });
-        if (targetCp !== highest + 1) { haptic('warning'); showToast(`Сначала пройди точку ${highest + 1}!`, 'gold'); return; }
-        if (targetCp === board.maxCheckpoint && zipPath.length < 35) { haptic('warning'); showToast(`Точка ${board.maxCheckpoint} должна быть последней (36/36)!`, 'gold'); return; }
+        if (targetCp !== highest + 1) { haptic('warning'); showToast(t('zipFirstPoint', { n: highest + 1 }), 'gold'); return; }
+        if (targetCp === board.maxCheckpoint && zipPath.length < 35) { haptic('warning'); showToast(t('zipLastPoint', { n: board.maxCheckpoint }), 'gold'); return; }
       }
 
       zipPath.push([r, c]);
@@ -1146,22 +1479,22 @@
         }
       };
       if (serverState.user.hints > 0) go(false);
-      else showRewardedAd('Подсказка: +3 шага в «Одном пути»', () => go(true));
+      else showRewardedAd(t('zipHintBtn'), () => go(true));
     }
 
     /*************************************************************************
-     * TAB 2: ARENA (SERVER CYBER-MINES + SERVER WHEEL)
+     * TAB 2: ARENA (MINES + WHEEL)
      *************************************************************************/
     function renderArenaTab(el) {
       el.innerHTML = `
         <div class="glass-magenta rounded-2xl px-3.5 py-2.5 mb-3 flex items-center justify-between text-[11px]">
-          <span class="text-slate-200">🔥 Сожжено сегодня в Арене:</span>
+          <span class="text-slate-200">${t('burnedToday')}</span>
           <span class="font-display font-bold text-[#ff85b8]">${formatNum(serverState.economy.burnedToday)} IQ</span>
         </div>
 
         <div class="grid grid-cols-2 gap-2 mb-3.5 p-1 rounded-2xl bg-[#0E1426] border border-white/10">
-          <button onclick="arenaSubTab='mines'; render();" class="py-2 rounded-xl text-xs font-bold transition ${arenaSubTab === 'mines' ? 'btn-cyan' : 'text-slate-400'}">💣 Кибер-Мины</button>
-          <button onclick="arenaSubTab='wheel'; render();" class="py-2 rounded-xl text-xs font-bold transition ${arenaSubTab === 'wheel' ? 'btn-purple' : 'text-slate-400'}">🎡 Колесо дня</button>
+          <button onclick="arenaSubTab='mines'; render();" class="py-2 rounded-xl text-xs font-bold transition ${arenaSubTab === 'mines' ? 'btn-cyan' : 'text-slate-400'}">${t('minesTab')}</button>
+          <button onclick="arenaSubTab='wheel'; render();" class="py-2 rounded-xl text-xs font-bold transition ${arenaSubTab === 'wheel' ? 'btn-purple' : 'text-slate-400'}">${t('wheelTab')}</button>
         </div>
 
         <div id="arena-body"></div>
@@ -1187,22 +1520,21 @@
         if (isSafe) { cls = 'bg-[#39ff14]/20 border-[#39ff14] animate-pop'; content = '<span class="text-lg">💎</span>'; }
         else if (isBoom) { cls = 'bg-[#ff2a85]/30 border-[#ff2a85] animate-shake'; content = '<span class="text-lg">💥</span>'; }
         else if (showHidden) { cls = 'bg-[#ff2a85]/10 border-[#ff2a85]/35 opacity-75'; content = '<span class="text-sm">💣</span>'; }
-
         cellsHtml += `<button onclick="clickMine(${i})" ${!act || isSafe ? 'disabled' : ''} class="aspect-square rounded-xl border flex items-center justify-center transition active:scale-90 ${cls}">${content}</button>`;
       }
 
       el.innerHTML = `
         <div class="grid grid-cols-3 gap-2 mb-3 text-center">
           <div class="glass-card rounded-xl p-2">
-            <div class="text-[9px] text-slate-400 uppercase">Раунды</div>
-            <div class="font-display font-bold text-xs text-[#00f0ff]">${m.roundsLeft} ост.</div>
+            <div class="text-[9px] text-slate-400 uppercase">${t('rounds')}</div>
+            <div class="font-display font-bold text-xs text-[#00f0ff]">${m.roundsLeft} ${t('leftShort')}</div>
           </div>
           <div class="glass-card rounded-xl p-2">
-            <div class="text-[9px] text-slate-400 uppercase">Профит дня</div>
+            <div class="text-[9px] text-slate-400 uppercase">${t('dayProfit')}</div>
             <div class="font-display font-bold text-xs ${m.netProfitToday >= 0 ? 'text-[#39ff14]' : 'text-[#ff85b8]'}">${m.netProfitToday >= 0 ? '+' : ''}${formatNum(m.netProfitToday)} / ${formatNum(m.profitCap)}</div>
           </div>
           <div class="glass-card rounded-xl p-2">
-            <div class="text-[9px] text-slate-400 uppercase">След. шаг</div>
+            <div class="text-[9px] text-slate-400 uppercase">${t('nextStep')}</div>
             <div class="font-display font-bold text-xs text-[#ffd700]">${act ? act.nextMult.toFixed(2) + 'x' : 'RTP 92%'}</div>
           </div>
         </div>
@@ -1211,29 +1543,29 @@
 
         ${act ? `
           <button onclick="cashoutMines()" ${act.revealed.length === 0 ? 'disabled' : ''} class="w-full py-3.5 rounded-2xl font-display font-bold text-sm transition ${act.revealed.length > 0 ? 'btn-lime' : 'bg-white/10 text-slate-400'}">
-            ${act.revealed.length > 0 ? `💰 Забрать ${formatNum(Math.round(act.bet * act.currentMult))} IQ (${act.currentMult.toFixed(2)}x)` : 'Открой хотя бы 1 клетку'}
+            ${act.revealed.length > 0 ? t('cashoutBtn', { amt: formatNum(Math.round(act.bet * act.currentMult)), mult: act.currentMult.toFixed(2) }) : t('openOneCell')}
           </button>
         ` : `
           <div class="glass-card rounded-2xl p-3 space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-300">Количество мин:</span>
+              <span class="text-xs font-semibold text-slate-300">${t('mineCountLabel')}</span>
               <div class="flex gap-1.5">
                 ${[3, 5, 7].map(cnt => `<button onclick="minesCount=${cnt}; render();" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${minesCount === cnt ? 'bg-[#ff2a85]/25 border-[#ff2a85] text-[#ff85b8]' : 'bg-white/5 border-white/10 text-slate-400'}">${cnt} 💣</button>`).join('')}
               </div>
             </div>
             <div>
               <div class="flex items-center justify-between text-xs mb-1.5">
-                <span class="font-semibold text-slate-300">Ставка (до ${m.maxBet} IQ):</span>
-                <span class="text-[#00f0ff] font-bold">Честный сервер · Макс. x10</span>
+                <span class="font-semibold text-slate-300">${t('betLabel', { max: m.maxBet })}</span>
+                <span class="text-[#00f0ff] font-bold">${t('fairServer')}</span>
               </div>
               <div class="grid ${serverState.user.vip ? 'grid-cols-5' : 'grid-cols-4'} gap-1.5">
                 ${bets.map(b => `<button onclick="minesBet=${b}; render();" class="py-1.5 rounded-lg text-xs font-bold border ${minesBet === b ? 'bg-[#00f0ff]/20 border-[#00f0ff] text-[#00f0ff]' : 'bg-white/5 border-white/10 text-slate-400'}">${b}</button>`).join('')}
               </div>
             </div>
             ${m.roundsLeft > 0 ? `
-              <button onclick="startMines()" class="w-full py-3 rounded-xl btn-cyan font-display font-bold text-sm">Играть на ${minesBet} IQ</button>
+              <button onclick="startMines()" class="w-full py-3 rounded-xl btn-cyan font-display font-bold text-sm">${t('playForBet', { bet: minesBet })}</button>
             ` : `
-              <button onclick="restoreMines()" class="w-full py-3 rounded-xl btn-purple font-display font-bold text-xs">🎬 +5 раундов за видео (${m.videoRestoresUsed}/3)</button>
+              <button onclick="restoreMines()" class="w-full py-3 rounded-xl btn-purple font-display font-bold text-xs">${t('restoreRounds', { used: m.videoRestoresUsed })}</button>
             `}
           </div>
         `}
@@ -1261,7 +1593,7 @@
       if (res) { lastExplosion = null; haptic('success'); render(); }
     }
     function restoreMines() {
-      showRewardedAd('+5 раундов в «Кибер-Минах»', async () => {
+      showRewardedAd(t('restoreRounds', { used: serverState.arena.mines.videoRestoresUsed }), async () => {
         const res = await apiCall('mines_restore_rounds');
         if (res) render();
       });
@@ -1269,11 +1601,13 @@
 
     function renderWheel(el) {
       const wh = serverState.arena.wheel;
+      const labels = (I18N[getLang()] || I18N.ru).wheelLabels;
       const all3 = countDone() === 3;
       const canFree = all3 && !wh.freeSpinUsed;
       const canAd = wh.adSpinsUsed < 3;
 
       const slicesSvg = wh.sectors.map((sec, idx) => {
+        const [lbl] = labels[sec.id] || [sec.id];
         const startDeg = idx * 45 - 90;
         const endDeg = startDeg + 45;
         const rad = d => (d * Math.PI) / 180;
@@ -1287,7 +1621,7 @@
         return `
           <g>
             <path d="M150,150 L${x1.toFixed(1)},${y1.toFixed(1)} A140,140 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${sec.color}" stroke="#00f0ff" stroke-opacity="0.35" stroke-width="1.5" />
-            <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${sec.text}" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate(${mid + 90}, ${tx.toFixed(1)}, ${ty.toFixed(1)})">${sec.label}</text>
+            <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${sec.text}" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate(${mid + 90}, ${tx.toFixed(1)}, ${ty.toFixed(1)})">${lbl}</text>
           </g>
         `;
       }).join('');
@@ -1303,16 +1637,16 @@
               <text x="150" y="152" fill="#00f0ff" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="middle">IQ</text>
             </svg>
           </div>
-          <div class="mt-2 mb-3 text-xs font-bold ${wheelLastWin ? 'text-[#39ff14]' : 'text-slate-400'}">${wheelLastWin || 'Главный приз: +2 000 IQ'}</div>
+          <div class="mt-2 mb-3 text-xs font-bold ${wheelLastWin ? 'text-[#39ff14]' : 'text-slate-400'}">${wheelLastWin || t('wheelJackpot')}</div>
           <div class="space-y-2">
             <button onclick="spinWheel('free')" ${!canFree || isWheelSpinning ? 'disabled' : ''} class="w-full py-3 rounded-xl font-display font-bold text-xs ${canFree ? 'btn-lime' : 'bg-white/8 text-slate-400 border border-white/10'}">
-              ${wh.freeSpinUsed ? '✓ Бесплатный спин использован' : (all3 ? '🎁 Крутить бесплатно (3/3 игр)' : '🔒 Откроется после 3/3 игр')}
+              ${wh.freeSpinUsed ? t('wheelFreeUsed') : (all3 ? t('wheelFreeReady') : t('wheelFreeLocked'))}
             </button>
             <button onclick="spinWheel('ad')" ${!canAd || isWheelSpinning ? 'disabled' : ''} class="w-full py-3 rounded-xl font-display font-bold text-xs ${canAd ? 'btn-purple' : 'bg-white/8 text-slate-400 border border-white/10'}">
-              🎬 Спин за видео (осталось ${3 - wh.adSpinsUsed}/3)
+              ${t('wheelAdSpin', { left: 3 - wh.adSpinsUsed })}
             </button>
             <button onclick="spinWheel('iq')" ${isWheelSpinning ? 'disabled' : ''} class="w-full py-2.5 rounded-xl glass-card border border-[#00f0ff]/35 text-xs font-bold text-[#00f0ff]">
-              ⚡ Риск-спин за 250 IQ
+              ${t('wheelIqSpin')}
             </button>
           </div>
         </div>
@@ -1326,7 +1660,8 @@
         if (!res?.wheelWin) return;
         isWheelSpinning = true;
         const winIdx = res.wheelWin.index;
-        const sec = res.wheelWin.sector;
+        const sId = res.wheelWin.sectorId;
+        const [lbl, sub] = (I18N[getLang()] || I18N.ru).wheelLabels[sId] || [sId, ''];
         const targetMod = (360 - (winIdx * 45 + 22.5)) % 360;
         const curMod = ((wheelRotation % 360) + 360) % 360;
         const delta = (targetMod - curMod + 360) % 360;
@@ -1336,29 +1671,27 @@
         haptic('medium');
         setTimeout(() => {
           isWheelSpinning = false;
-          wheelLastWin = `Выпало: ${sec.label} (${sec.sub})`;
-          showToast(`🎡 ${sec.label} — ${sec.sub}`, sec.id === 'miss' ? 'magenta' : 'lime');
-          haptic(sec.id === 'miss' ? 'warning' : 'success');
+          wheelLastWin = `${t('wheelDropped')} ${lbl} (${sub})`;
+          showToast(`🎡 ${lbl} — ${sub}`, sId === 'miss' ? 'magenta' : 'lime');
+          haptic(sId === 'miss' ? 'warning' : 'success');
           render();
         }, 4100);
       };
-      if (mode === 'ad') showRewardedAd('Дополнительный спин Колеса дня', run);
+      if (mode === 'ad') showRewardedAd(t('wheelTab'), run);
       else run();
     }
 
     /*************************************************************************
-     * TAB 3: TASKS (REAL DB TASKS + getChatMember)
+     * TAB 3: TASKS
      *************************************************************************/
     function renderTasksTab(el) {
       if (countDone() === 0) {
         el.innerHTML = `
           <div class="glass-purple rounded-3xl p-6 text-center mt-4">
             <div class="text-4xl mb-2">🔒</div>
-            <h2 class="font-display font-bold text-lg text-white">Задания пока закрыты</h2>
-            <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
-              Пройди <b>хотя бы 1 головоломку дня</b>, чтобы открыть сундуки и партнёрские задания.
-            </p>
-            <button onclick="switchTab('games')" class="mt-4 w-full py-3 rounded-xl btn-cyan font-display font-bold text-sm">🧠 К играм дня</button>
+            <h2 class="font-display font-bold text-lg text-white">${t('tasksLockedTitle')}</h2>
+            <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">${t('tasksLockedSub')}</p>
+            <button onclick="switchTab('games')" class="mt-4 w-full py-3 rounded-xl btn-cyan font-display font-bold text-sm">${t('goToGames')}</button>
           </div>
         `;
         return;
@@ -1370,44 +1703,42 @@
       el.innerHTML = `
         <div class="glass-cyan rounded-2xl p-3.5 mb-4 flex items-center justify-between gap-3">
           <div>
-            <div class="font-display font-bold text-sm text-white">🎁 Сундук дня (AdsGram)</div>
-            <div class="text-[11px] text-slate-300 mt-0.5">Посмотри видео и забери <b class="text-[#00f0ff]">+200 IQ</b> (${p.chestsClaimed}/2)</div>
+            <div class="font-display font-bold text-sm text-white">${t('chestTitle')}</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">${t('chestSub')} (${p.chestsClaimed}/2)</div>
           </div>
           <button onclick="claimChest()" ${p.chestsClaimed >= 2 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${p.chestsClaimed >= 2 ? 'bg-white/10 text-slate-400' : 'btn-cyan'}">
-            ${p.chestsClaimed >= 2 ? 'Готово ✓' : '🎬 Открыть'}
+            ${p.chestsClaimed >= 2 ? t('doneBtn') : t('openBtn')}
           </button>
         </div>
 
         <div class="flex items-center justify-between mb-2 px-1">
-          <h3 class="font-display font-bold text-sm text-white">Партнёрские задания</h3>
-          <span class="text-[10px] text-[#ffd700] font-semibold">30% сразу · 70% холд 48ч</span>
+          <h3 class="font-display font-bold text-sm text-white">${t('partnerTasksTitle')}</h3>
+          <span class="text-[10px] text-[#ffd700] font-semibold">${t('holdBadge')}</span>
         </div>
 
         ${tasks.length === 0 ? `
-          <div class="glass-card rounded-2xl p-5 text-center text-xs text-slate-400">
-            Активных партнёрских заданий сейчас нет — загляни позже или открой Сундук дня!
-          </div>
+          <div class="glass-card rounded-2xl p-5 text-center text-xs text-slate-400">${t('noTasks')}</div>
         ` : `
           <div class="space-y-2.5">
-            ${tasks.map(t => {
-              const ut = t.userTask;
-              const instant = Math.round(t.reward_iq * (t.instant_pct / 100));
+            ${tasks.map(tk => {
+              const ut = tk.userTask;
+              const instant = Math.round(tk.reward_iq * (tk.instant_pct / 100));
               return `
                 <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2.5 border ${ut ? 'border-[#39ff14]/35' : 'border-white/10'}">
                   <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-[#070913] border border-white/10 flex items-center justify-center text-xl shrink-0">${t.icon}</div>
+                    <div class="w-10 h-10 rounded-xl bg-[#070913] border border-white/10 flex items-center justify-center text-xl shrink-0">${tk.icon}</div>
                     <div class="min-w-0">
-                      <div class="text-xs font-bold text-white truncate">${t.title}</div>
-                      <div class="text-[10px] text-slate-400 truncate mt-0.5">${t.subtitle}</div>
+                      <div class="text-xs font-bold text-white truncate">${tk.title}</div>
+                      <div class="text-[10px] text-slate-400 truncate mt-0.5">${tk.subtitle}</div>
                       <div class="text-[10px] font-bold mt-1 ${ut ? 'text-[#39ff14]' : 'text-[#00f0ff]'}">
-                        ${ut ? (ut.status === 'released' ? '✓ Выплачено полностью' : `✓ +${ut.instant_iq} сразу · ${ut.hold_iq} в холде 48ч`) : `+${t.reward_iq} IQ (+${instant} сразу)`}
+                        ${ut ? (ut.status === 'released' ? t('paidFull') : t('holdStatus', { inst: ut.instant_iq, hold: ut.hold_iq })) : `+${tk.reward_iq} IQ (+${instant})`}
                       </div>
                     </div>
                   </div>
-                  ${ut ? `<span class="px-2.5 py-1.5 rounded-xl bg-[#39ff14]/15 text-[#39ff14] text-[10px] font-bold shrink-0">${ut.status === 'released' ? 'Готово' : 'Холд'}</span>` : `
+                  ${ut ? `<span class="px-2.5 py-1.5 rounded-xl bg-[#39ff14]/15 text-[#39ff14] text-[10px] font-bold shrink-0">${ut.status === 'released' ? '✓' : '48h'}</span>` : `
                     <div class="flex flex-col gap-1 shrink-0">
-                      <a href="${t.url}" target="_blank" class="px-3 py-1 rounded-lg bg-white/10 text-white text-[10px] font-bold text-center">Открыть</a>
-                      <button onclick="checkTask('${t.id}')" class="px-3 py-1 rounded-lg btn-purple text-[10px] font-bold">Проверить</button>
+                      <a href="${tk.url}" target="_blank" class="px-3 py-1 rounded-lg bg-white/10 text-white text-[10px] font-bold text-center">${t('openLink')}</a>
+                      <button onclick="checkTask('${tk.id}')" class="px-3 py-1 rounded-lg btn-purple text-[10px] font-bold">${t('verifyBtn')}</button>
                     </div>
                   `}
                 </div>
@@ -1419,7 +1750,7 @@
     }
 
     function claimChest() {
-      showRewardedAd('Сундук дня (+200 IQ)', async () => {
+      showRewardedAd(t('chestTitle'), async () => {
         const res = await apiCall('claim_daily_chest');
         if (res) { haptic('success'); render(); }
       });
@@ -1431,7 +1762,7 @@
     }
 
     /*************************************************************************
-     * TAB 4: FRIENDS (100% REAL REFERRALS FROM SUPABASE)
+     * TAB 4: FRIENDS
      *************************************************************************/
     function renderFriendsTab(el) {
       const u = serverState.user;
@@ -1441,40 +1772,38 @@
       el.innerHTML = `
         <div class="glass-cyan rounded-3xl p-4 mb-4 text-center">
           <div class="text-3xl mb-1">🤝</div>
-          <h2 class="font-display font-bold text-lg text-white">Приглашай друзей</h2>
+          <h2 class="font-display font-bold text-lg text-white">${t('friendsTitle')}</h2>
           <div class="text-xs text-slate-300 mt-1.5 space-y-1 text-left bg-[#070913]/60 rounded-2xl p-3 border border-white/5">
-            <div>• <b class="text-[#00f0ff]">+500 IQ разово</b> — когда друг сыграет 3 дня или выполнит 1 задание</div>
-            <div>• <b class="text-[#39ff14]">+10% автоматически</b> — с каждой его ежедневной игры и видео-буста</div>
+            <div>• <b class="text-[#00f0ff]">${t('friendRule1')}</b></div>
+            <div>• <b class="text-[#39ff14]">${t('friendRule2')}</b></div>
           </div>
 
           <div class="mt-3 bg-[#070913]/85 border border-white/10 rounded-xl p-2 flex items-center justify-between gap-2">
             <span class="text-[11px] font-mono text-slate-300 truncate pl-1">t.me/${BOT_USERNAME}/app?startapp=ref_${u.tgId}</span>
-            <button onclick="copyText('${refLink}', 'Ссылка скопирована!')" class="px-3 py-1.5 rounded-lg btn-cyan text-[11px] font-bold shrink-0">Копировать</button>
+            <button onclick="copyText('${refLink}')" class="px-3 py-1.5 rounded-lg btn-cyan text-[11px] font-bold shrink-0">${t('copy')}</button>
           </div>
 
-          <button onclick="inviteFriendTelegram('${refLink}')" class="mt-2.5 w-full py-2.5 rounded-xl btn-purple text-xs font-bold">
-            ⚔️ Пригласить друга в Telegram
-          </button>
+          <button onclick="inviteFriendTelegram('${refLink}')" class="mt-2.5 w-full py-2.5 rounded-xl btn-purple text-xs font-bold">${t('inviteBtn')}</button>
         </div>
 
-        <h3 class="font-display font-bold text-sm text-white mb-2 px-1">Твои друзья (${friends.length})</h3>
+        <h3 class="font-display font-bold text-sm text-white mb-2 px-1">${t('yourFriends')} (${friends.length})</h3>
 
         ${friends.length === 0 ? `
           <div class="glass-card rounded-2xl p-6 text-center">
             <div class="text-2xl mb-1.5">🚀</div>
-            <div class="text-xs font-bold text-white">Пока нет приглашённых друзей</div>
-            <div class="text-[11px] text-slate-400 mt-1">Отправь ссылку другу или поделись карточкой дня — друзья появятся здесь автоматически.</div>
+            <div class="text-xs font-bold text-white">${t('noFriendsTitle')}</div>
+            <div class="text-[11px] text-slate-400 mt-1">${t('noFriendsSub')}</div>
           </div>
         ` : `
           <div class="space-y-2">
             ${friends.map(f => `
               <div class="glass-card rounded-2xl p-3 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                  <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#00f0ff]/25 to-[#9d4edd]/25 border border-white/10 flex items-center justify-center font-display font-bold text-sm text-white">${f.firstName[0] || 'И'}</div>
+                  <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#00f0ff]/25 to-[#9d4edd]/25 border border-white/10 flex items-center justify-center font-display font-bold text-sm text-white">${f.firstName[0] || 'P'}</div>
                   <div>
                     <div class="text-xs font-bold text-white">${f.firstName} <span class="text-slate-400 font-normal">${f.username}</span></div>
                     <div class="text-[10px] mt-0.5 ${f.bonusPaid ? 'text-[#39ff14]' : 'text-[#ffd700]'}">
-                      ● ${f.bonusPaid ? 'Активный друг (+500 IQ получено)' : `Активных дней: ${f.activeDays}/3`}
+                      ● ${f.bonusPaid ? t('activeFriend') : t('activeDaysProg', { n: f.activeDays })}
                     </div>
                   </div>
                 </div>
@@ -1486,101 +1815,168 @@
     }
 
     function inviteFriendTelegram(refLink) {
-      const url = `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent('Заходи в TonLogic — 3 головоломки в день и реальный призовой банк в TON! 🧠⚡')}`;
+      const text = getLang() === 'en'
+        ? 'Join TonLogic — 3 daily puzzles, daily TON prize raffles & Weekly Top-10! 🧠⚡'
+        : 'Заходи в TonLogic — 3 головоломки в день, ежедневный розыгрыш TON и Топ-10 недели! 🧠⚡';
+      const url = `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent(text)}`;
       if (tg?.openTelegramLink) tg.openTelegramLink(url);
-      else copyText(refLink, 'Ссылка скопирована!');
+      else copyText(refLink);
     }
 
     /*************************************************************************
-     * TAB 5: WALLET (REAL BALANCES, WITHDRAWALS, OWNER-ONLY ADMIN PANEL)
+     * TAB 5: PRIZES, WEEKLY TOP-10, WINNERS FEED & WALLET
      *************************************************************************/
     function renderWalletTab(el) {
       const u = serverState.user;
       const eco = serverState.economy;
-      const estUsd = (u.iqToday / 1000) * eco.estRatePer1000;
       const tonBal = u.usdBalance / serverState.tonPriceUsd;
       const trialPct = Math.min(100, Math.round((u.usdBalance / 0.50) * 100));
       const mainPct = Math.min(100, Math.round((u.usdBalance / 2.50) * 100));
+      const top = serverState.leaderboard || [];
+      const winners = serverState.recentWinners || [];
 
       el.innerHTML = `
-        <div class="grid grid-cols-2 gap-2.5 mb-4">
+        <!-- TICKETS & REAL BALANCE -->
+        <div class="grid grid-cols-2 gap-2.5 mb-3.5">
           <div class="glass-cyan rounded-2xl p-3.5">
-            <div class="text-[10px] uppercase font-bold text-[#00f0ff]/80">IQ сегодня</div>
-            <div class="font-display font-bold text-xl text-white mt-1">${formatNum(u.iqToday)} IQ</div>
-            <div class="text-[11px] text-slate-300 mt-1">≈ $${estUsd.toFixed(4)} в 00:05 UTC</div>
-            ${u.iqHold > 0 ? `<div class="text-[10px] text-[#ffd700] mt-0.5">Холд 48ч: +${formatNum(u.iqHold)} IQ</div>` : ''}
+            <div class="text-[10px] uppercase font-bold text-[#00f0ff]/80">${t('ticketsTodayLabel')}</div>
+            <div class="font-display font-bold text-xl text-white mt-1">🎟 ${eco.myTickets} ${u.vip ? '<span class="text-xs text-[#ffd700]">x2</span>' : ''}</div>
+            <div class="text-[11px] text-slate-300 mt-1">${formatNum(u.iqToday)} IQ · ${eco.winChancePct}%</div>
+            ${u.iqHold > 0 ? `<div class="text-[10px] text-[#ffd700] mt-0.5">48h: +${formatNum(u.iqHold)} IQ</div>` : ''}
           </div>
           <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/40">
-            <div class="text-[10px] uppercase font-bold text-[#39ff14]/85">Реальный счет</div>
+            <div class="text-[10px] uppercase font-bold text-[#39ff14]/85">${t('realBalanceLabel')}</div>
             <div class="font-display font-bold text-xl text-[#39ff14] mt-1">$${u.usdBalance.toFixed(2)}</div>
             <div class="text-[11px] text-slate-400 mt-1">≈ ${tonBal.toFixed(3)} TON</div>
           </div>
         </div>
 
-        <!-- TON Wallet Binding -->
+        <!-- WEEKLY TOP-10 & RECENT WINNERS SWITCH -->
+        <div class="glass-card rounded-2xl p-3.5 mb-4 border border-[#ffd700]/25">
+          <div class="grid grid-cols-2 gap-1.5 mb-3 p-1 rounded-xl bg-[#070913]/80 border border-white/10">
+            <button onclick="prizesSubTab='top'; render();" class="py-1.5 rounded-lg text-xs font-bold transition ${prizesSubTab === 'top' ? 'btn-cyan' : 'text-slate-400'}">${t('topTab')}</button>
+            <button onclick="prizesSubTab='winners'; render();" class="py-1.5 rounded-lg text-xs font-bold transition ${prizesSubTab === 'winners' ? 'btn-purple' : 'text-slate-400'}">${t('winnersTab')}</button>
+          </div>
+
+          ${prizesSubTab === 'top' ? `
+            <div class="flex items-center justify-between text-[11px] mb-2.5 px-1">
+              <span class="text-slate-300">${t('weeklyPoolLabel')}</span>
+              <span class="font-display font-bold text-[#ffd700]">$${eco.weeklyPoolUsd.toFixed(2)}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mb-2.5 px-1">
+              ${t('weeklyYourIq')} <b class="text-[#00f0ff]">${formatNum(u.iqWeekly)} IQ</b>
+            </div>
+            ${top.length === 0 ? `
+              <div class="text-center text-xs text-slate-400 py-4">${t('noTopYet')}</div>
+            ` : `
+              <div class="space-y-1.5">
+                ${top.map(r => `
+                  <div class="flex items-center justify-between px-2.5 py-2 rounded-xl ${r.isMe ? 'bg-[#00f0ff]/15 border border-[#00f0ff]/45' : 'bg-[#070913]/60 border border-white/5'}">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-6 text-center font-display font-bold text-xs ${r.rank <= 3 ? 'text-[#ffd700]' : 'text-slate-400'}">${r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : '#' + r.rank}</span>
+                      <span class="text-xs font-bold text-white truncate">${r.firstName}</span>
+                    </div>
+                    <span class="font-mono font-bold text-xs text-[#00f0ff] shrink-0">${formatNum(r.iqWeekly)} IQ</span>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          ` : `
+            ${winners.length === 0 ? `
+              <div class="text-center text-xs text-slate-400 py-4">${t('noWinnersYet')}</div>
+            ` : `
+              <div class="space-y-1.5 max-h-60 overflow-y-auto">
+                ${winners.map(w => `
+                  <div class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-[#070913]/65 border border-white/5">
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-white truncate">#${w.rank} ${w.displayName}</div>
+                      <div class="text-[10px] text-slate-400">${w.drawType === 'weekly_top' ? t('weeklyTopTag') : t('dailyRaffleTag')} · ${w.drawDate}</div>
+                    </div>
+                    <span class="font-display font-bold text-xs text-[#39ff14] shrink-0">+$${w.prizeUsd.toFixed(2)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          `}
+        </div>
+
+        <!-- TON WALLET BINDING -->
         <div class="glass-card rounded-2xl p-3.5 mb-4 border border-white/10">
-          <div class="text-xs font-bold text-white mb-2">🔗 TON-кошелек (1 кошелек = 1 аккаунт)</div>
+          <div class="text-xs font-bold text-white mb-2">${t('walletTitle')}</div>
           <div class="flex gap-2">
-            <input id="ton-wallet-input" type="text" value="${u.tonWallet}" ${u.tonWallet ? 'disabled' : ''} placeholder="UQ... или EQ..." class="flex-1 bg-[#070913] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#00f0ff]" />
-            ${u.tonWallet ? `<span class="px-3 py-2 rounded-xl bg-[#39ff14]/15 text-[#39ff14] text-xs font-bold">Привязан ✓</span>` : `<button onclick="saveWallet()" class="px-3.5 py-2 rounded-xl btn-cyan text-xs font-bold">Сохранить</button>`}
+            <input id="ton-wallet-input" type="text" value="${u.tonWallet}" ${u.tonWallet ? 'disabled' : ''} placeholder="UQ... / EQ..." class="flex-1 bg-[#070913] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#00f0ff]" />
+            ${u.tonWallet ? `<span class="px-3 py-2 rounded-xl bg-[#39ff14]/15 text-[#39ff14] text-xs font-bold">${t('bound')}</span>` : `<button onclick="saveWallet()" class="px-3.5 py-2 rounded-xl btn-cyan text-xs font-bold">${t('save')}</button>`}
           </div>
         </div>
 
-        <!-- Withdrawals -->
-        <h3 class="font-display font-bold text-sm text-white mb-2 px-1">Вывод наград</h3>
+        <!-- WITHDRAWALS -->
+        <h3 class="font-display font-bold text-sm text-white mb-2 px-1">${t('withdrawTitle')}</h3>
         <div class="space-y-2.5 mb-4">
           <div class="glass-card rounded-2xl p-3.5 border border-white/10">
             <div class="flex items-center justify-between text-xs mb-1.5">
-              <span class="font-bold text-white">🎁 Пробный вывод — $0.50 (Gift)</span>
+              <span class="font-bold text-white">${t('trialTitle')}</span>
               <span class="font-mono text-[#39ff14] font-bold">$${u.usdBalance.toFixed(2)} / $0.50</span>
             </div>
             <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden mb-2"><div class="h-full bg-[#39ff14]" style="width:${trialPct}%"></div></div>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span>${u.activeDaysCount}/7 дней · ${u.tasksCompletedCount}/3 заданий</span>
-              <button onclick="reqWithdraw('trial')" ${u.trialWithdrawn ? 'disabled' : ''} class="text-[#00f0ff] font-bold">${u.trialWithdrawn ? 'Использован' : 'Вывести'}</button>
+              <span>${t('trialReq', { d: u.activeDaysCount })}</span>
+              <button onclick="reqWithdraw('trial')" ${u.trialWithdrawn ? 'disabled' : ''} class="text-[#00f0ff] font-bold">${u.trialWithdrawn ? t('usedBtn') : t('withdrawBtn')}</button>
             </div>
           </div>
 
           <div class="glass-card rounded-2xl p-3.5 border border-white/10">
             <div class="flex items-center justify-between text-xs mb-1.5">
-              <span class="font-bold text-white">💎 Основной вывод — $2.50 (TON)</span>
+              <span class="font-bold text-white">${t('mainTitle')}</span>
               <span class="font-mono text-[#00f0ff] font-bold">$${u.usdBalance.toFixed(2)} / $2.50</span>
             </div>
             <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden mb-2"><div class="h-full bg-[#00f0ff]" style="width:${mainPct}%"></div></div>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Выплата в TON через CryptoBot</span>
-              <button onclick="reqWithdraw('main')" class="text-[#00f0ff] font-bold">Вывести</button>
+              <span>${t('mainReq')}</span>
+              <button onclick="reqWithdraw('main')" class="text-[#00f0ff] font-bold">${t('withdrawBtn')}</button>
             </div>
           </div>
         </div>
 
-        <!-- Stars Shop (Stage 3 real invoices hook) -->
-        <h3 class="font-display font-bold text-sm text-white mb-2 px-1">Магазин Telegram Stars</h3>
-        <div class="glass-cyan rounded-2xl p-3.5 mb-4 flex items-center justify-between gap-3">
-          <div>
-            <div class="font-display font-bold text-sm text-white">👑 VIP-пропуск (30 дней)</div>
-            <div class="text-[11px] text-slate-300 mt-0.5">+1 жизнь в Связях, бесплатные Вторые шансы, ставка 500 IQ, 15 раундов</div>
+        <!-- STARS SHOP (UPDATED SMARTER PRICES) -->
+        <h3 class="font-display font-bold text-sm text-white mb-2 px-1">${t('shopTitle')}</h3>
+        <div class="space-y-2 mb-4">
+          <div class="glass-cyan rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-display font-bold text-sm text-white">${t('vipTitle')}</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">${t('vipSub')}</div>
+            </div>
+            <button onclick="showToast(t('starsStage3'), 'cyan')" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${u.vip ? 'bg-[#39ff14]/20 text-[#39ff14]' : 'btn-cyan'}">
+              ${u.vip ? t('activeBtn') : '99 ⭐'}
+            </button>
           </div>
-          <button onclick="showToast('Оплата Stars подключится на Этапе 3 (вебхук бота)', 'cyan')" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${u.vip ? 'bg-[#39ff14]/20 text-[#39ff14]' : 'btn-cyan'}">
-            ${u.vip ? 'Активен ✓' : '120 ⭐'}
-          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="showToast(t('starsStage3'), 'cyan')" class="glass-card rounded-2xl p-3 text-left border border-white/10 active:scale-95 transition">
+              <div class="font-display font-bold text-xs text-white">${t('freezeTitle')}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${t('freezeSub')}</div>
+              <div class="text-xs font-bold text-[#ffd700] mt-2">25 ⭐</div>
+            </button>
+            <button onclick="showToast(t('starsStage3'), 'cyan')" class="glass-card rounded-2xl p-3 text-left border border-white/10 active:scale-95 transition">
+              <div class="font-display font-bold text-xs text-white">${t('hintsPackTitle')}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${t('hintsPackSub')}</div>
+              <div class="text-xs font-bold text-[#ffd700] mt-2">35 ⭐</div>
+            </button>
+          </div>
         </div>
 
-        <!-- OWNER-ONLY ADMIN PANEL (NEVER SHOWN TO REGULAR USERS) -->
+        <!-- OWNER-ONLY ADMIN PANEL -->
         ${serverState.isAdmin ? `
           <details class="glass-magenta rounded-2xl p-3.5 mb-3">
-            <summary class="font-display font-bold text-xs text-[#ff85b8] cursor-pointer">🔐 Панель владельца (видна только тебе)</summary>
+            <summary class="font-display font-bold text-xs text-[#ff85b8] cursor-pointer">🔐 Панель владельца (только ты)</summary>
             <div class="grid grid-cols-2 gap-2 mt-3">
-              <button onclick="adminAct('admin_add_iq')" class="py-2 px-2 rounded-xl bg-[#00f0ff]/15 border border-[#00f0ff]/40 text-[#00f0ff] text-[11px] font-bold">+500 IQ в базу</button>
-              <button onclick="adminAct('admin_toggle_vip')" class="py-2 px-2 rounded-xl bg-[#ffd700]/15 border border-[#ffd700]/40 text-[#ffd700] text-[11px] font-bold">Вкл/Выкл VIP</button>
-              <button onclick="adminAct('admin_run_nightly', {date:'today'})" class="py-2 px-2 rounded-xl bg-[#39ff14]/15 border border-[#39ff14]/40 text-[#39ff14] text-[11px] font-bold col-span-2">🌙 Тест ночного пересчета (за сегодня)</button>
+              <button onclick="adminAct('admin_add_iq')" class="py-2 px-2 rounded-xl bg-[#00f0ff]/15 border border-[#00f0ff]/40 text-[#00f0ff] text-[11px] font-bold">+500 IQ (+5 билетов)</button>
+              <button onclick="adminAct('admin_toggle_vip')" class="py-2 px-2 rounded-xl bg-[#ffd700]/15 border border-[#ffd700]/40 text-[#ffd700] text-[11px] font-bold">Вкл/Выкл VIP x2</button>
+              <button onclick="adminAct('admin_run_nightly', {date:'today'})" class="py-2 px-2 rounded-xl bg-[#39ff14]/15 border border-[#39ff14]/40 text-[#39ff14] text-[11px] font-bold">🎲 Тест розыгрыша дня</button>
+              <button onclick="adminAct('admin_run_weekly')" class="py-2 px-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[#e0aaff] text-[11px] font-bold">🏆 Тест Топа недели</button>
             </div>
           </details>
         ` : ''}
 
-        <div class="text-center text-[10px] text-slate-500 mt-2">
-          При отсутствии входа >60 дней невостребованный баланс возвращается в призовой фонд.
-        </div>
+        <div class="text-center text-[10px] text-slate-500 mt-2">${t('inactivityNote')}</div>
       `;
     }
 
@@ -1598,9 +1994,6 @@
       if (res) { haptic('success'); render(); }
     }
 
-    /*************************************************************************
-     * BOOTSTRAP ON LOAD
-     *************************************************************************/
     window.addEventListener('DOMContentLoaded', async () => {
       updateUtcCountdown();
       const res = await apiCall('bootstrap');
