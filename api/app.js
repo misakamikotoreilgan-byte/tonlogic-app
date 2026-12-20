@@ -4,8 +4,39 @@ const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const ADMIN_TG_ID = String(process.env.ADMIN_TG_ID || '').trim();
+const ADSGRAM_BLOCK_ID = (process.env.ADSGRAM_BLOCK_ID || '').trim();
 
 const TON_PRICE_USD = 5.20;
+const STARS_ITEMS = {
+  vip_30d: {
+    stars: 99,
+    titleRu: 'VIP-пропуск (30 дней)',
+    titleEn: 'VIP Pass (30 days)',
+    descRu: 'x2 билетов в розыгрыше, бесплатные 2-е шансы, +1 жизнь в Связях и ставка до 500 IQ.',
+    descEn: '2x raffle tickets, free 2nd chances, +1 Connections life, and 500 IQ max bet.'
+  },
+  streak_freeze: {
+    stars: 25,
+    titleRu: 'Заморозка стрика',
+    titleEn: 'Streak Freeze',
+    descRu: 'Сохранит твою серию активных дней, даже если пропустишь один день.',
+    descEn: 'Protects your active streak if you miss a day.'
+  },
+  hints_10: {
+    stars: 35,
+    titleRu: 'Пакет 10 подсказок',
+    titleEn: '10 Hints Pack',
+    descRu: '10 мгновенных подсказок во всех 3 головоломках без просмотра видео.',
+    descEn: '10 instant hints usable across all 3 daily puzzles without ads.'
+  },
+  test_1star: {
+    stars: 1,
+    titleRu: 'Тест оплаты (1 Star)',
+    titleEn: 'Payment Test (1 Star)',
+    descRu: 'Тестовая покупка владельца (+1 подсказка и проверка зачисления Stars).',
+    descEn: 'Owner payment test (+1 hint & Stars verification).'
+  }
+};
 const WHEEL_SECTORS = [
   { id: 'miss',    weight: 180, color: '#1e293b', text: '#94a3b8', type: 'iq',    amount: 0 },
   { id: 'mini',    weight: 250, color: '#0e3a4d', text: '#00f0ff', type: 'iq',    amount: 50 },
@@ -598,6 +629,7 @@ async function buildClientState(user, progress, puzzle, todayStr, isAdmin) {
     todayStr,
     dayNumber: puzzle.day_number,
     isAdmin,
+    adsgramBlockId: ADSGRAM_BLOCK_ID,
     tonPriceUsd: TON_PRICE_USD,
     economy,
     user: {
@@ -1512,8 +1544,78 @@ module.exports = async function handler(req, res) {
     }
 
     // ------------------------------------------------------------------
+    // TELEGRAM STARS INVOICE CREATION (REAL XTR PAYMENT)
+    // ------------------------------------------------------------------
+    else if (action === 'create_stars_invoice') {
+      const itemKey = String(body.item || '');
+      const item = STARS_ITEMS[itemKey];
+      if (!item || (itemKey === 'test_1star' && !isAdmin)) {
+        return res.status(400).json({ error: L(lang, 'Товар не найден', 'Product not found') });
+      }
+
+      const title = lang === 'en' ? item.titleEn : item.titleRu;
+      const description = lang === 'en' ? item.descEn : item.descRu;
+      const payload = `stars:${itemKey}:${user.tg_id}:${Date.now()}`;
+
+      const inv = await tgApi('createInvoiceLink', {
+        title,
+        description,
+        payload,
+        provider_token: '',
+        currency: 'XTR',
+        prices: [{ label: title, amount: item.stars }]
+      });
+
+      if (!inv?.ok || !inv?.result) {
+        return res.status(500).json({ error: inv?.description || L(lang, 'Не удалось создать счёт Stars', 'Failed to create Stars invoice') });
+      }
+
+      extra = { invoiceUrl: inv.result };
+    }
+
+    // ------------------------------------------------------------------
     // ADMIN-ONLY ACTIONS (OWNER ONLY)
     // ------------------------------------------------------------------
+    else if (action === 'admin_setup_webhook') {
+      if (!isAdmin) return res.status(403).json({ error: 'Forbidden' });
+      const host = req.headers['x-forwarded-host'] || req.headers.host || 'tonlogic-app.vercel.app';
+      const webhookUrl = `https://${host}/api/bot`;
+      const secretToken = crypto.createHash('sha256').update(`${BOT_TOKEN}:tonlogic_wh`).digest('hex').slice(0, 48);
+
+      const whRes = await tgApi('setWebhook', {
+        url: webhookUrl,
+        secret_token: secretToken,
+        allowed_updates: ['message', 'callback_query', 'pre_checkout_query']
+      });
+
+      if (!whRes?.ok) {
+        return res.status(500).json({ error: whRes?.description || 'setWebhook failed' });
+      }
+      extra = { toast: '🤖 Вебхук @TonLogicAppBot подключён! Напиши боту /start', tone: 'lime' };
+    }
+
+    else if (action === 'admin_test_remind') {
+      if (!isAdmin) return res.status(403).json({ error: 'Forbidden' });
+      const host = req.headers['x-forwarded-host'] || req.headers.host || 'tonlogic-app.vercel.app';
+      const appUrl = `https://${host}`;
+      const text = lang === 'en'
+        ? '🔥 <b>Test Daily Reminder!</b>\n\nToday’s 3 new puzzles are live. Solve them in 2 minutes and join tonight’s TON prize raffle 🎟'
+        : '🔥 <b>Тест утреннего напоминания!</b>\n\nВышли 3 новые головоломки дня. Пройди их за 2 минуты и забери билеты в вечерний розыгрыш банка 🎟';
+
+      await tgApi('sendMessage', {
+        chat_id: user.tg_id,
+        text,
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: lang === 'en' ? '⚡ Play Today’s Puzzles' : '⚡ Играть сейчас', web_app: { url: appUrl } }],
+            [{ text: lang === 'en' ? '🔕 Mute reminders' : '🔕 Отключить напоминания', callback_data: 'mute_notify' }]
+          ]
+        }
+      });
+      extra = { toast: '🔔 Тестовый пуш отправлен тебе в чат бота!', tone: 'cyan' };
+    }
+
     else if (action === 'admin_add_iq') {
       if (!isAdmin) return res.status(403).json({ error: 'Forbidden' });
       await addIq(user, 500, 'admin_test_grant', todayStr, {}, true);
