@@ -194,6 +194,7 @@
   <script>
     const tg = window.Telegram?.WebApp;
     const BOT_USERNAME = 'TonLogicAppBot';
+    const NEWS_CHANNEL_URL = 'https://t.me/TonLogicNews';
 
     const RU_KEYBOARD = [
       ['Й','Ц','У','К','Е','Н','Г','Ш','Щ','З','Х','Ъ'],
@@ -355,6 +356,8 @@
         starsPaidWait: '⭐ Оплата прошла! Начисляем покупку...',
         starsFailed: 'Оплата не завершена',
         adSkipped: 'Досмотри видео до конца, чтобы получить награду',
+        channelBtn: '📢 Канал новостей и победителей (@TonLogicNews)',
+        channelSub: 'Итоги ежедневных розыгрышей, выплаты в TON и обновления',
         inactivityNote: '35% выручки проекта идет в призовой фонд: 70% — ежедневный розыгрыш, 30% — Топ-10 недели.',
         adSubtitle: 'Реклама пополняет призовой банк розыгрыша',
         adCountdown: 'Награда через {sec} сек...',
@@ -514,6 +517,8 @@
         starsPaidWait: '⭐ Payment confirmed! Applying reward...',
         starsFailed: 'Payment was not completed',
         adSkipped: 'Watch the full video to claim your reward',
+        channelBtn: '📢 News & Winners Channel (@TonLogicNews)',
+        channelSub: 'Daily raffle winners, TON payout proofs & updates',
         inactivityNote: '35% of project revenue funds prizes: 70% Daily Raffle + 30% Weekly Top-10.',
         adSubtitle: 'Ads directly fund tonight’s prize raffle',
         adCountdown: 'Reward in {sec}s...',
@@ -548,6 +553,12 @@
         if (['success', 'error', 'warning'].includes(type)) tg.HapticFeedback.notificationOccurred(type);
         else tg.HapticFeedback.impactOccurred(type);
       } catch (e) {}
+    }
+
+    function openChannel() {
+      haptic('light');
+      if (tg?.openTelegramLink) tg.openTelegramLink(NEWS_CHANNEL_URL);
+      else window.open(NEWS_CHANNEL_URL, '_blank');
     }
 
     let serverState = null;
@@ -1165,7 +1176,6 @@
       const status = wordleInBonus ? w.bonusStatus : w.status;
       const maxRows = wordleInBonus ? 6 : w.maxRows;
 
-      // Key coloring map
       const keyColors = {};
       const rank = { absent: 1, present: 2, correct: 3 };
       guesses.forEach(row => {
@@ -2162,6 +2172,15 @@
             </button>
           </div>
         </div>
+
+        <!-- OFFICIAL CHANNEL LINK -->
+        <button onclick="openChannel()" class="w-full glass-card rounded-2xl p-3 mb-3 flex items-center justify-between gap-2.5 border border-[#00f0ff]/25 active:scale-[0.98] transition text-left">
+          <div class="min-w-0">
+            <div class="font-display font-bold text-xs text-[#00f0ff]">${t('channelBtn')}</div>
+            <div class="text-[10px] text-slate-400 mt-0.5 truncate">${t('channelSub')}</div>
+          </div>
+          <span class="text-xs font-bold text-[#00f0ff] shrink-0">→</span>
+        </button>
 
         <div class="text-center text-[10px] text-slate-500 mt-2">${t('inactivityNote')}</div>
       `;
