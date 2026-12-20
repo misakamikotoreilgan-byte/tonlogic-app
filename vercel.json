@@ -3,6 +3,10 @@
 {
 "path": "/api/app?cron=nightly",
 "schedule": "5 0 * * *"
+},
+{
+"path": "/api/bot?cron=remind",
+"schedule": "0 9 * * *"
 }
 ]
 }
