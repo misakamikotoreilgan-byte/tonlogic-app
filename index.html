@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TonLogic — Daily Puzzles</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -348,7 +349,9 @@
         freezeSub: 'Сохранит твою серию, если пропустишь день',
         hintsPackTitle: '💡 Пакет 10 подсказок',
         hintsPackSub: 'Работают во всех 3 головоломках без видео',
-        starsStage3: 'Оплата Stars подключится следующим шагом (вебхук бота)',
+        starsPaidWait: '⭐ Оплата прошла! Начисляем покупку...',
+        starsFailed: 'Оплата не завершена',
+        adSkipped: 'Досмотри видео до конца, чтобы получить награду',
         inactivityNote: '35% выручки проекта идет в призовой фонд: 70% — ежедневный розыгрыш, 30% — Топ-10 недели.',
         adSubtitle: 'Реклама пополняет призовой банк розыгрыша',
         adCountdown: 'Награда через {sec} сек...',
@@ -505,7 +508,9 @@
         freezeSub: 'Protects your streak if you miss a day',
         hintsPackTitle: '💡 10 Hints Pack',
         hintsPackSub: 'Use across all 3 puzzles without ads',
-        starsStage3: 'Real Stars payments connect in the next step (bot webhook)',
+        starsPaidWait: '⭐ Payment confirmed! Applying reward...',
+        starsFailed: 'Payment was not completed',
+        adSkipped: 'Watch the full video to claim your reward',
         inactivityNote: '35% of project revenue funds prizes: 70% Daily Raffle + 30% Weekly Top-10.',
         adSubtitle: 'Ads directly fund tonight’s prize raffle',
         adCountdown: 'Reward in {sec}s...',
@@ -703,6 +708,23 @@
     }
 
     function showRewardedAd(label, onSuccess) {
+      // Если подключён реальный AdsGram Block ID в Vercel — показываем настоящую рекламу
+      if (serverState?.adsgramBlockId && window.Adsgram) {
+        try {
+          const AdController = window.Adsgram.init({ blockId: String(serverState.adsgramBlockId) });
+          AdController.show()
+            .then(() => onSuccess())
+            .catch(() => {
+              haptic('warning');
+              showToast(t('adSkipped'), 'gold');
+            });
+          return;
+        } catch (e) {
+          console.error('AdsGram init error:', e);
+        }
+      }
+
+      // Пока ADSGRAM_BLOCK_ID не добавлен — работает превью-режим (3 сек)
       let left = 3;
       openModal(`
         <div class="text-center">
@@ -1931,13 +1953,7 @@
             </div>
             <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden mb-2"><div class="h-full bg-[#00f0ff]" style="width:${mainPct}%"></div></div>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span>${t('mainReq')}</span>
-              <button onclick="reqWithdraw('main')" class="text-[#00f0ff] font-bold">${t('withdrawBtn')}</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- STARS SHOP (UPDATED SMARTER PRICES) -->
+        <!-- STARS SHOP (REAL TELEGRAM STARS XTR) -->
         <h3 class="font-display font-bold text-sm text-white mb-2 px-1">${t('shopTitle')}</h3>
         <div class="space-y-2 mb-4">
           <div class="glass-cyan rounded-2xl p-3.5 flex items-center justify-between gap-3">
@@ -1945,17 +1961,17 @@
               <div class="font-display font-bold text-sm text-white">${t('vipTitle')}</div>
               <div class="text-[11px] text-slate-300 mt-0.5">${t('vipSub')}</div>
             </div>
-            <button onclick="showToast(t('starsStage3'), 'cyan')" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${u.vip ? 'bg-[#39ff14]/20 text-[#39ff14]' : 'btn-cyan'}">
+            <button onclick="buyStarsItem('vip_30d')" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${u.vip ? 'bg-[#39ff14]/20 text-[#39ff14] border border-[#39ff14]/40' : 'btn-cyan'}">
               ${u.vip ? t('activeBtn') : '99 ⭐'}
             </button>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="showToast(t('starsStage3'), 'cyan')" class="glass-card rounded-2xl p-3 text-left border border-white/10 active:scale-95 transition">
+            <button onclick="buyStarsItem('streak_freeze')" class="glass-card rounded-2xl p-3 text-left border border-white/10 active:scale-95 transition">
               <div class="font-display font-bold text-xs text-white">${t('freezeTitle')}</div>
               <div class="text-[10px] text-slate-400 mt-0.5">${t('freezeSub')}</div>
-              <div class="text-xs font-bold text-[#ffd700] mt-2">25 ⭐</div>
+              <div class="text-xs font-bold text-[#ffd700] mt-2">${u.streakFrozen ? t('activeBtn') : '25 ⭐'}</div>
             </button>
-            <button onclick="showToast(t('starsStage3'), 'cyan')" class="glass-card rounded-2xl p-3 text-left border border-white/10 active:scale-95 transition">
+            <button onclick="buyStarsItem('hints_10')" class="glass-card rounded-2xl p-3 text-left border border-white/10 active:scale-95 transition">
               <div class="font-display font-bold text-xs text-white">${t('hintsPackTitle')}</div>
               <div class="text-[10px] text-slate-400 mt-0.5">${t('hintsPackSub')}</div>
               <div class="text-xs font-bold text-[#ffd700] mt-2">35 ⭐</div>
@@ -1968,10 +1984,16 @@
           <details class="glass-magenta rounded-2xl p-3.5 mb-3">
             <summary class="font-display font-bold text-xs text-[#ff85b8] cursor-pointer">🔐 Панель владельца (только ты)</summary>
             <div class="grid grid-cols-2 gap-2 mt-3">
+              <button onclick="adminAct('admin_setup_webhook')" class="col-span-2 py-2.5 px-2 rounded-xl btn-cyan text-xs font-bold">🤖 Включить вебхук @TonLogicAppBot</button>
+              <button onclick="buyStarsItem('test_1star')" class="py-2 px-2 rounded-xl bg-[#ffd700]/20 border border-[#ffd700]/50 text-[#ffd700] text-[11px] font-bold">⭐ Тест оплаты (1 Star)</button>
+              <button onclick="adminAct('admin_test_remind')" class="py-2 px-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[#e0aaff] text-[11px] font-bold">🔔 Тест утреннего пуша</button>
               <button onclick="adminAct('admin_add_iq')" class="py-2 px-2 rounded-xl bg-[#00f0ff]/15 border border-[#00f0ff]/40 text-[#00f0ff] text-[11px] font-bold">+500 IQ (+5 билетов)</button>
               <button onclick="adminAct('admin_toggle_vip')" class="py-2 px-2 rounded-xl bg-[#ffd700]/15 border border-[#ffd700]/40 text-[#ffd700] text-[11px] font-bold">Вкл/Выкл VIP x2</button>
               <button onclick="adminAct('admin_run_nightly', {date:'today'})" class="py-2 px-2 rounded-xl bg-[#39ff14]/15 border border-[#39ff14]/40 text-[#39ff14] text-[11px] font-bold">🎲 Тест розыгрыша дня</button>
               <button onclick="adminAct('admin_run_weekly')" class="py-2 px-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[#e0aaff] text-[11px] font-bold">🏆 Тест Топа недели</button>
+            </div>
+            <div class="mt-2.5 text-[10px] text-slate-300 text-center">
+              AdsGram SDK: <b class="${serverState.adsgramBlockId ? 'text-[#39ff14]' : 'text-[#ffd700]'}">${serverState.adsgramBlockId ? `Подключён (${serverState.adsgramBlockId})` : 'Ожидает ADSGRAM_BLOCK_ID в Vercel'}</b>
             </div>
           </details>
         ` : ''}
@@ -1992,6 +2014,29 @@
     async function adminAct(action, payload = {}) {
       const res = await apiCall(action, payload);
       if (res) { haptic('success'); render(); }
+    }
+
+    async function buyStarsItem(item) {
+      if (isBusy) return;
+      const res = await apiCall('create_stars_invoice', { item });
+      if (!res?.invoiceUrl) return;
+      if (tg?.openInvoice) {
+        tg.openInvoice(res.invoiceUrl, async (status) => {
+          if (status === 'paid') {
+            haptic('success');
+            showToast(t('starsPaidWait'), 'lime');
+            setTimeout(async () => {
+              const fresh = await apiCall('bootstrap');
+              if (fresh) render();
+            }, 1600);
+          } else if (status === 'failed') {
+            haptic('error');
+            showToast(t('starsFailed'), 'magenta');
+          }
+        });
+      } else {
+        window.open(res.invoiceUrl, '_blank');
+      }
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
