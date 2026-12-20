@@ -6,6 +6,17 @@ const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const ADMIN_TG_ID = String(process.env.ADMIN_TG_ID || '').trim();
 const ADSGRAM_BLOCK_ID = (process.env.ADSGRAM_BLOCK_ID || '').trim();
 
+// Поддержка второго блока AdsGram (тип Task): формат строго "task-12345"
+// Если в Vercel вписать просто цифры, префикс "task-" добавится автоматически
+const RAW_TASK_BLOCK_ID = (process.env.ADSGRAM_TASK_BLOCK_ID || '').trim();
+const ADSGRAM_TASK_BLOCK_ID = RAW_TASK_BLOCK_ID
+  ? (/^\d+$/.test(RAW_TASK_BLOCK_ID) ? `task-${RAW_TASK_BLOCK_ID}` : RAW_TASK_BLOCK_ID)
+  : '';
+const ADSGRAM_TASK_REWARD_IQ = 300;
+const ADSGRAM_TASK_DAILY_LIMIT = 10;
+const ADSGRAM_TASK_COOLDOWN_MS = 15000;
+const ADSGRAM_TASK_GROSS_USD = 0.02; // консервативная оценка ($0.02–$0.03 за авто-задание)
+
 // Внутрипроцессный кэш (живёт между запросами на тёплой функции Vercel в fra1)
 const MEM_CACHE = {
   puzzles: new Map(), // todayStr -> { data, ts }
@@ -21,7 +32,7 @@ const LITE_ACTIONS = new Set([
   'conn_guess', 'conn_hint', 'conn_second_chance',
   'zip_submit', 'zip_hint',
   'mines_start', 'mines_click', 'mines_cashout', 'mines_restore_rounds',
-  'wheel_spin', 'claim_x2_boost', 'claim_daily_chest'
+  'wheel_spin', 'claim_x2_boost', 'claim_daily_chest', 'adsgram_task_reward'
 ]);
 
 const TON_PRICE_USD = 5.20;
@@ -324,7 +335,6 @@ async function getTodayPuzzle(todayStr) {
 
 async function loadUserAndProgressFast(tgUser, startParam, todayStr) {
   const tgId = Number(tgUser.id);
-  // 1 параллельный запрос вместо 2–3 последовательных для 99% возвращающихся игроков
   const [existingUsers, existingProgress, puzzle] = await Promise.all([
     sbFetch(`users?tg_id=eq.${tgId}&select=*`),
     sbFetch(`user_daily_progress?tg_id=eq.${tgId}&puzzle_date=eq.${todayStr}&select=*`),
@@ -668,7 +678,10 @@ async function buildClientState(user, progress, puzzle, todayStr, isAdmin, optio
 
   const queries = [
     getSharedGlobalData(todayStr, forceGlobal),
-    sbFetch(`mines_sessions?tg_id=eq.${user.tg_id}&status=eq.active&select=id,bet,mine_count,revealed_cells,status&limit=1`)
+    sbFetch(`mines_sessions?tg_id=eq.${user.tg_id}&status=eq.active&select=id,bet,mine_count,revealed_cells,status&limit=1`),
+    ADSGRAM_TASK_BLOCK_ID
+      ? sbFetch(`iq_ledger?tg_id=eq.${user.tg_id}&puzzle_date=eq.${todayStr}&reason=eq.adsgram_task_reward&select=id`)
+      : Promise.resolve([])
   ];
   if (!lite) {
     queries.push(
@@ -678,7 +691,7 @@ async function buildClientState(user, progress, puzzle, todayStr, isAdmin, optio
     );
   }
 
-  const [shared, activeMinesArr, userTasks, friends, withdrawals] = await Promise.all(queries);
+  const [shared, activeMinesArr, adsgramTaskRows, userTasks, friends, withdrawals] = await Promise.all(queries);
   const economy = buildEconomyForUser(shared, user);
 
   // Wordle language: lock once first guess is submitted, otherwise follow userLang
@@ -725,6 +738,9 @@ async function buildClientState(user, progress, puzzle, todayStr, isAdmin, optio
     dayNumber: puzzle.day_number,
     isAdmin,
     adsgramBlockId: ADSGRAM_BLOCK_ID,
+    adsgramTaskBlockId: ADSGRAM_TASK_BLOCK_ID,
+    adsgramTaskRewardIq: ADSGRAM_TASK_REWARD_IQ,
+    adsgramTaskDailyLimit: ADSGRAM_TASK_DAILY_LIMIT,
     tonPriceUsd: TON_PRICE_USD,
     economy,
     user: {
@@ -752,6 +768,7 @@ async function buildClientState(user, progress, puzzle, todayStr, isAdmin, optio
       perfectDayClaimed: progress.perfect_day_claimed,
       x2BoostClaimed: progress.x2_boost_claimed,
       chestsClaimed: progress.chests_claimed,
+      adsgramTasksDoneToday: (adsgramTaskRows || []).length,
       wordle: {
         lang: wordleLang,
         status: ws.status || 'idle',
@@ -1296,6 +1313,79 @@ module.exports = async function handler(req, res) {
       await logRevenue(user.tg_id, todayStr, 'adsgram_rewarded', 0.004, { place: 'daily_chest' });
       await addIq(user, 200, 'daily_chest_video', todayStr);
       extra = { toast: L(lang, 'Сундук открыт! +200 IQ', 'Daily chest opened! +200 IQ'), tone: 'lime' };
+    }
+
+    // ------------------------------------------------------------------
+    // ADSGRAM TASK AD REWARD (AUTOMATIC SPONSORED TASKS)
+    // ------------------------------------------------------------------
+    else if (action === 'adsgram_task_reward') {
+      if (!ADSGRAM_TASK_BLOCK_ID) {
+        return res.status(400).json({ error: L(lang, 'Блок AdsGram Task ещё не подключён', 'AdsGram Task block is not configured yet') });
+      }
+      if (body.debug && isAdmin) {
+        extra = {
+          toast: L(
+            lang,
+            `🧪 Debug: reward получен! В бою начислится +${ADSGRAM_TASK_REWARD_IQ} IQ`,
+            `🧪 Debug: reward fired! Live payout: +${ADSGRAM_TASK_REWARD_IQ} IQ`
+          ),
+          tone: 'cyan'
+        };
+      } else {
+        const done = [progress.wordle_state?.status, progress.connections_state?.status, progress.zip_state?.status].filter(s => s === 'won').length;
+        if (done === 0) return res.status(400).json({ error: L(lang, 'Сначала пройди хотя бы 1 игру дня', 'Solve at least 1 puzzle first') });
+
+        const todayRewards = await sbFetch(
+          `iq_ledger?tg_id=eq.${user.tg_id}&puzzle_date=eq.${todayStr}&reason=eq.adsgram_task_reward&select=id,created_at&order=created_at.desc&limit=${ADSGRAM_TASK_DAILY_LIMIT + 1}`
+        );
+        const list = todayRewards || [];
+        if (list.length >= ADSGRAM_TASK_DAILY_LIMIT) {
+          return res.status(400).json({
+            error: L(
+              lang,
+              `Дневной лимит авто-заданий (${ADSGRAM_TASK_DAILY_LIMIT}/${ADSGRAM_TASK_DAILY_LIMIT})`,
+              `Daily sponsored task limit reached (${ADSGRAM_TASK_DAILY_LIMIT}/${ADSGRAM_TASK_DAILY_LIMIT})`
+            )
+          });
+        }
+        if (list.length > 0 && list[0].created_at) {
+          const elapsed = Date.now() - new Date(list[0].created_at).getTime();
+          if (elapsed >= 0 && elapsed < ADSGRAM_TASK_COOLDOWN_MS) {
+            return res.status(429).json({
+              error: L(lang, 'Слишком быстро — подожди пару секунд', 'Too fast — wait a few seconds')
+            });
+          }
+        }
+
+        await addIq(user, ADSGRAM_TASK_REWARD_IQ, 'adsgram_task_reward', todayStr, {
+          block_id: ADSGRAM_TASK_BLOCK_ID,
+          detail: String(body.detail || '').slice(0, 64)
+        }, true);
+
+        user.tasks_completed_count = (user.tasks_completed_count || 0) + 1;
+        await sbFetch(`users?tg_id=eq.${user.tg_id}`, {
+          method: 'PATCH',
+          body: { tasks_completed_count: user.tasks_completed_count, updated_at: new Date().toISOString() },
+          prefer: ''
+        });
+
+        await logRevenue(user.tg_id, todayStr, 'partner_task', ADSGRAM_TASK_GROSS_USD, {
+          provider: 'adsgram_task',
+          block_id: ADSGRAM_TASK_BLOCK_ID
+        });
+        await markActiveDayAndCheckRefBonus(user, todayStr);
+        await payPassiveReferral(user, ADSGRAM_TASK_REWARD_IQ, todayStr, 'adsgram_task');
+
+        const ticketsAdded = Math.floor(ADSGRAM_TASK_REWARD_IQ / 100);
+        extra = {
+          toast: L(
+            lang,
+            `⚡ Задание засчитано! +${ADSGRAM_TASK_REWARD_IQ} IQ (+${ticketsAdded} билета)`,
+            `⚡ Task completed! +${ADSGRAM_TASK_REWARD_IQ} IQ (+${ticketsAdded} tickets)`
+          ),
+          tone: 'lime'
+        };
+      }
     }
 
     // ------------------------------------------------------------------
