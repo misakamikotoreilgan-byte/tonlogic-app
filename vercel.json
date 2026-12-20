@@ -1,0 +1,8 @@
+{
+"crons": [
+{
+"path": "/api/app?cron=nightly",
+"schedule": "5 0 * * *"
+}
+]
+}
