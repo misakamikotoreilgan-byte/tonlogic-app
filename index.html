@@ -122,6 +122,9 @@
         </div>
 
         <div class="flex items-center gap-1.5">
+          <button id="admin-header-btn" onclick="openAdminModal()" class="hidden px-2 py-1.5 rounded-xl bg-[#ff2a85]/18 border border-[#ff2a85]/45 text-[11px] font-bold text-[#ff85b8] active:scale-95 transition" title="Owner Panel">
+            ⚙️
+          </button>
           <button id="lang-btn" onclick="toggleLanguage()" class="px-2 py-1.5 rounded-xl bg-white/8 border border-white/15 text-[10px] font-bold text-slate-200 active:scale-95 transition">
             RU
           </button>
@@ -183,7 +186,7 @@
     </div>
 
     <!-- MODAL -->
-    <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div id="modal-root" onclick="if(event.target===this && !isAdModalOpen) closeModal()" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
       <div id="modal-box" class="w-full max-w-[380px] glass-card rounded-3xl p-5 border border-[#00f0ff]/35 shadow-[0_0_45px_rgba(0,240,255,0.16)] relative"></div>
     </div>
   </div>
@@ -567,10 +570,52 @@
     let minesBet = 50;
     let minesCount = 5;
     let lastExplosion = null;
+    let pendingMineCell = null;
     let wheelRotation = 0;
     let isWheelSpinning = false;
     let wheelLastWin = '';
     let toastTimer = null;
+    let isAdModalOpen = false;
+    let lastFullSyncAt = 0;
+
+    function getCacheKey() {
+      const uid = tg?.initDataUnsafe?.user?.id || serverState?.user?.tgId;
+      return uid ? `tl_state_v3_${uid}` : null;
+    }
+
+    function saveStateCache() {
+      try {
+        const key = getCacheKey();
+        if (!key || !serverState) return;
+        localStorage.setItem(key, JSON.stringify({ state: serverState, ts: Date.now() }));
+      } catch (e) {}
+    }
+
+    function loadStateCache() {
+      try {
+        const key = getCacheKey();
+        if (!key) return null;
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        const todayUtc = new Date().toISOString().slice(0, 10);
+        if (parsed?.state?.todayStr === todayUtc) return parsed.state;
+      } catch (e) {}
+      return null;
+    }
+
+    function syncLocalFromState() {
+      if (!serverState) return;
+      const nextKey = `${serverState.todayStr}_${serverState.progress.connections.lang}`;
+      if (connOrderKey !== nextKey) {
+        connOrder = [...(serverState.progress.connections.boardWords || [])];
+        connOrderKey = nextKey;
+        connSelected = [];
+      }
+      localTimers.wordle = Math.max(localTimers.wordle, serverState.progress.wordle.timeSec || 0);
+      localTimers.connections = Math.max(localTimers.connections, serverState.progress.connections.timeSec || 0);
+      localTimers.zip = Math.max(localTimers.zip, serverState.progress.zip.timeSec || 0);
+    }
 
     function getLang() {
       return serverState?.user?.lang === 'en' ? 'en' : 'ru';
@@ -586,13 +631,14 @@
       return str;
     }
 
-    async function apiCall(action, payload = {}) {
+    async function apiCall(action, payload = {}, opts = {}) {
       const initData = tg?.initData || '';
       if (!initData) {
         renderOutsideTelegram();
         return null;
       }
-      isBusy = true;
+      const silent = Boolean(opts.silent);
+      if (!silent) isBusy = true;
       try {
         const res = await fetch('/api/app', {
           method: 'POST',
@@ -604,39 +650,91 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          haptic('error');
-          showToast(data.error || 'Server error', 'magenta');
+          if (!silent) {
+            haptic('error');
+            showToast(data.error || 'Server error', 'magenta');
+          }
           return null;
         }
         if (data.state) {
-          serverState = data.state;
-          const nextKey = `${serverState.todayStr}_${serverState.progress.connections.lang}`;
-          if (connOrderKey !== nextKey) {
-            connOrder = [...serverState.progress.connections.boardWords];
-            connOrderKey = nextKey;
-            connSelected = [];
-          }
-          localTimers.wordle = Math.max(localTimers.wordle, serverState.progress.wordle.timeSec || 0);
-          localTimers.connections = Math.max(localTimers.connections, serverState.progress.connections.timeSec || 0);
-          localTimers.zip = Math.max(localTimers.zip, serverState.progress.zip.timeSec || 0);
+          serverState = serverState ? { ...serverState, ...data.state } : data.state;
+          if (Array.isArray(data.state.leaderboard)) lastFullSyncAt = Date.now();
+          syncLocalFromState();
+          saveStateCache();
         }
-        if (data.toast) showToast(data.toast, data.tone || 'cyan');
+        if (data.toast && !silent) showToast(data.toast, data.tone || 'cyan');
         updateHeader();
         return data;
       } catch (e) {
-        showToast(getLang() === 'en' ? 'Connection error. Try again' : 'Нет связи с сервером. Попробуй еще раз', 'magenta');
+        if (!silent) showToast(getLang() === 'en' ? 'Connection error. Try again' : 'Нет связи с сервером. Попробуй еще раз', 'magenta');
         return null;
       } finally {
-        isBusy = false;
+        if (!silent) isBusy = false;
       }
     }
 
-    async function toggleLanguage() {
-      if (!serverState || isBusy) return;
-      const next = getLang() === 'ru' ? 'en' : 'ru';
-      wordleInput = '';
-      const res = await apiCall('set_lang', { lang: next });
-      if (res) { haptic('light'); render(); }
+    function openModal(html, lockBackdrop = false) {
+      isAdModalOpen = lockBackdrop;
+      document.getElementById('modal-box').innerHTML = html;
+      const r = document.getElementById('modal-root');
+      r.classList.remove('hidden'); r.classList.add('flex');
+    }
+
+    function closeModal() {
+      isAdModalOpen = false;
+      const r = document.getElementById('modal-root');
+      r.classList.add('hidden'); r.classList.remove('flex');
+    }
+
+    function openAdminModal() {
+      if (!serverState?.isAdmin) return;
+      haptic('light');
+      openModal(`
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <div class="font-display font-bold text-base text-[#ff85b8] flex items-center gap-1.5">
+              <span>🔐</span>
+              <span>Панель владельца</span>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-white/10 text-slate-300 text-xs font-bold flex items-center justify-center active:scale-90">✕</button>
+          </div>
+
+          <div class="mb-3 px-3 py-2 rounded-xl bg-[#070913]/80 border border-white/10 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">AdsGram SDK:</span>
+            <b class="${serverState.adsgramBlockId ? 'text-[#39ff14]' : 'text-[#ffd700]'}">
+              ${serverState.adsgramBlockId ? `Подключён (${serverState.adsgramBlockId})` : 'Нет ADSGRAM_BLOCK_ID'}
+            </b>
+          </div>
+
+          <div class="space-y-2">
+            <button onclick="closeModal(); adminAct('admin_setup_webhook')" class="w-full py-2.5 px-3 rounded-xl btn-cyan text-xs font-bold">
+              🤖 Включить вебхук @TonLogicAppBot
+            </button>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="closeModal(); buyStarsItem('test_1star')" class="py-2.5 px-2 rounded-xl bg-[#ffd700]/18 border border-[#ffd700]/45 text-[#ffd700] text-[11px] font-bold active:scale-95">
+                ⭐ Тест оплаты (1⭐)
+              </button>
+              <button onclick="closeModal(); adminAct('admin_test_remind')" class="py-2.5 px-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[#e0aaff] text-[11px] font-bold active:scale-95">
+                🔔 Тест пуша
+              </button>
+              <button onclick="closeModal(); adminAct('admin_add_iq')" class="py-2.5 px-2 rounded-xl bg-[#00f0ff]/15 border border-[#00f0ff]/40 text-[#00f0ff] text-[11px] font-bold active:scale-95">
+                +500 IQ (+5 билетов)
+              </button>
+              <button onclick="closeModal(); adminAct('admin_toggle_vip')" class="py-2.5 px-2 rounded-xl bg-[#ffd700]/15 border border-[#ffd700]/40 text-[#ffd700] text-[11px] font-bold active:scale-95">
+                Вкл/Выкл VIP x2
+              </button>
+              <button onclick="closeModal(); adminAct('admin_run_nightly', {date:'today'})" class="py-2.5 px-2 rounded-xl bg-[#39ff14]/15 border border-[#39ff14]/40 text-[#39ff14] text-[11px] font-bold active:scale-95">
+                🎲 Тест розыгрыша
+              </button>
+              <button onclick="closeModal(); adminAct('admin_run_weekly')" class="py-2.5 px-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[#e0aaff] text-[11px] font-bold active:scale-95">
+                🏆 Тест Топа недели
+              </button>
+            </div>
+          </div>
+          <div class="mt-3 text-center text-[10px] text-slate-500">Видно только твоему ADMIN_TG_ID</div>
+        </div>
+      `);
     }
 
     function renderOutsideTelegram() {
@@ -687,16 +785,6 @@
       }, 2800);
     }
 
-    function openModal(html) {
-      document.getElementById('modal-box').innerHTML = html;
-      const r = document.getElementById('modal-root');
-      r.classList.remove('hidden'); r.classList.add('flex');
-    }
-    function closeModal() {
-      const r = document.getElementById('modal-root');
-      r.classList.add('hidden'); r.classList.remove('flex');
-    }
-
     function copyText(text, msg) {
       try {
         const ta = document.createElement('textarea');
@@ -708,7 +796,6 @@
     }
 
     function showRewardedAd(label, onSuccess) {
-      // Если подключён реальный AdsGram Block ID в Vercel — показываем настоящую рекламу
       if (serverState?.adsgramBlockId && window.Adsgram) {
         try {
           const AdController = window.Adsgram.init({ blockId: String(serverState.adsgramBlockId) });
@@ -724,7 +811,6 @@
         }
       }
 
-      // Пока ADSGRAM_BLOCK_ID не добавлен — работает превью-режим (3 сек)
       let left = 3;
       openModal(`
         <div class="text-center">
@@ -742,7 +828,7 @@
           </div>
           <div id="ad-cnt" class="text-xs font-mono font-bold text-[#ffd700]">${t('adCountdown', { sec: left })}</div>
         </div>
-      `);
+      `, true);
       const iv = setInterval(() => {
         left--;
         const p = document.getElementById('ad-prog');
@@ -762,6 +848,7 @@
       if (!serverState) return;
       const u = serverState.user;
       const eco = serverState.economy;
+      document.getElementById('admin-header-btn')?.classList.toggle('hidden', !serverState.isAdmin);
       document.getElementById('lang-btn').textContent = getLang().toUpperCase();
       document.getElementById('header-iq').textContent = `${eco.myTickets} (${formatNum(u.iqToday)})`;
       document.getElementById('header-usd').textContent = `$${u.usdBalance.toFixed(2)}`;
@@ -808,6 +895,7 @@
         if (el) el.textContent = formatTime(localTimers[gameId]);
       }, 1000);
     }
+
     function stopTimer() {
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
     }
@@ -821,18 +909,29 @@
       document.getElementById('main-content').className = 'flex-1 overflow-y-auto px-3.5 pt-3.5 pb-24';
       updateHeader();
       render();
+      if (['tasks', 'friends', 'wallet'].includes(tab) && Date.now() - lastFullSyncAt > 20000) {
+        apiCall('bootstrap', {}, { silent: true }).then(r => { if (r && currentTab === tab && !activeGame) render(); });
+      }
     }
 
-    function openGameView(gameId) {
+    function openGame(gameId) {
       if (!serverState) return;
+      haptic('light');
       activeGame = gameId;
-      if (gameId === 'wordle') { wordleInput = ''; wordleInBonus = false; }
-      if (gameId === 'connections') { connSelected = []; }
+      wordleInput = '';
+      if (gameId === 'wordle') {
+        const w = serverState.progress.wordle;
+        wordleInBonus = w.status === 'won' && w.bonusUnlocked && w.bonusStatus === 'idle';
+      }
+      if (gameId === 'zip') {
+        const startCell = findStartCell(serverState.progress.zip.board.checkpoints);
+        if (zipPath.length <= 1) zipPath = [startCell];
+      }
       document.getElementById('bottom-nav').classList.add('hidden');
-      document.getElementById('main-content').className = 'flex-1 overflow-y-auto px-3.5 pt-3.5 pb-4';
+      document.getElementById('main-content').className = 'flex-1 overflow-y-auto px-3 pt-3 pb-6';
+      startTimer(gameId);
       updateHeader();
       render();
-      startTimer(gameId);
     }
 
     function closeGameView() {
@@ -841,7 +940,18 @@
       document.getElementById('bottom-nav').classList.remove('hidden');
       document.getElementById('main-content').className = 'flex-1 overflow-y-auto px-3.5 pt-3.5 pb-24';
       updateHeader();
-      render();
+      if (serverState) render();
+    }
+
+    async function toggleLanguage() {
+      if (!serverState || isBusy) return;
+      const next = getLang() === 'ru' ? 'en' : 'ru';
+      haptic('light');
+      const res = await apiCall('set_lang', { lang: next });
+      if (res) {
+        wordleInput = '';
+        render();
+      }
     }
 
     function render() {
@@ -850,6 +960,7 @@
       if (activeGame === 'wordle') return renderWordle(el);
       if (activeGame === 'connections') return renderConnections(el);
       if (activeGame === 'zip') return renderZip(el);
+
       if (currentTab === 'games') return renderGamesTab(el);
       if (currentTab === 'arena') return renderArenaTab(el);
       if (currentTab === 'tasks') return renderTasksTab(el);
@@ -857,234 +968,268 @@
       if (currentTab === 'wallet') return renderWalletTab(el);
     }
 
-    function buildShareCard() {
-      const p = serverState.progress;
-      const u = serverState.user;
-      const eco = serverState.economy;
-      const total = (p.wordle.timeSec || 0) + (p.connections.timeSec || 0) + (p.zip.timeSec || 0);
-      const isEn = getLang() === 'en';
-
-      let wLine = `🔤 ${t('wTitle')}: —`;
-      if (p.wordle.guesses.length > 0) {
-        const last = p.wordle.guesses[p.wordle.guesses.length - 1];
-        const sq = last.eval.map(x => x === 'correct' ? '🟩' : (x === 'present' ? '🟨' : '⬜')).join('');
-        wLine = `🔤 ${sq} (${p.wordle.status === 'won' ? `${p.wordle.guesses.length}/${p.wordle.maxRows}` : 'X'})`;
-      }
-
-      let cLine = `🧩 ${t('cTitle')}: —`;
-      if (p.connections.solvedGroupDetails.length > 0) {
-        cLine = `🧩 ${p.connections.solvedGroupDetails.map(g => g.emoji).join('')} (${p.connections.solvedGroupDetails.length}/4)`;
-      }
-
-      const zLine = p.zip.status === 'won'
-        ? `〰️ ⚡ ${formatTime(p.zip.timeSec)}${p.zip.speedBonusWon ? (isEn ? ' (Speedrun!)' : ' (Спидран!)') : ''}`
-        : `〰️ ${t('zTitle')}: —`;
-
-      return [
-        `🧠 TonLogic · ${t('dayLabel')} #${serverState.dayNumber} (${formatTime(total)})`,
-        wLine,
-        cLine,
-        zLine,
-        `🔥 ${u.streakDays}${t('daysShort')} · 🎟 ${eco.myTickets} ${isEn ? 'tickets' : 'билетов'}`,
-        isEn ? 'Can you beat my time? 👇' : 'Попробуй быстрее 👇',
-        `https://t.me/${BOT_USERNAME}/app?startapp=ref_${u.tgId}`
-      ].join('\n');
-    }
-
     /*************************************************************************
-     * TAB 1: GAMES
+     * TAB 1: DAILY GAMES HUB
      *************************************************************************/
-    function renderGamesTab(el) {
+    function buildSharePreviewText() {
       const p = serverState.progress;
-      const u = serverState.user;
-      const eco = serverState.economy;
-      const done = countDone();
-
-      const card = (id, icon, title, desc, base, status, timeSec, accent) => {
-        const rew = Math.round(base * u.streakMult);
-        let badge = `<span class="px-2.5 py-1 rounded-lg bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/40 text-[11px] font-bold">${t('play')}</span>`;
-        if (status === 'won') badge = `<span class="px-2.5 py-1 rounded-lg bg-[#39ff14]/15 text-[#39ff14] border border-[#39ff14]/45 text-[11px] font-bold">✓ ${formatTime(timeSec)}</span>`;
-        else if (status === 'lost') badge = `<span class="px-2.5 py-1 rounded-lg bg-[#ff2a85]/18 text-[#ff85b8] border border-[#ff2a85]/45 text-[11px] font-bold">${t('secondChance')}</span>`;
-        return `
-          <div onclick="openGameView('${id}')" class="glass-card rounded-2xl p-3.5 border ${accent} active:scale-[0.98] transition cursor-pointer flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-12 h-12 rounded-2xl bg-[#070913]/90 border border-white/10 flex items-center justify-center text-2xl shrink-0">${icon}</div>
-              <div class="min-w-0">
-                <div class="font-display font-bold text-sm text-white flex items-center gap-1.5">
-                  <span>${title}</span>
-                  <span class="text-[10px] font-mono text-[#00f0ff] bg-[#00f0ff]/10 px-1.5 py-0.5 rounded">+${rew} IQ</span>
-                </div>
-                <div class="text-[11px] text-slate-400 truncate mt-0.5">${desc}</div>
-              </div>
-            </div>
-            <div class="shrink-0">${badge}</div>
-          </div>
-        `;
-      };
-
-      el.innerHTML = `
-        <!-- DAILY RAFFLE + PROGRESS BANNER -->
-        <div class="glass-cyan rounded-3xl p-4 mb-3">
-          <div class="flex items-start justify-between gap-2 mb-2">
-            <div>
-              <div class="text-[10px] font-bold uppercase tracking-wider text-[#00f0ff]">${t('dayLabel')} #${serverState.dayNumber} · ${u.firstName}</div>
-              <div class="font-display font-bold text-lg text-white mt-0.5">${t('solvedOf3', { done })}</div>
-            </div>
-            <div class="text-right">
-              <div class="text-[10px] text-slate-400">${t('streakMult')}</div>
-              <div class="font-display font-bold text-sm text-[#ffd700]">🔥 x${u.streakMult}</div>
-            </div>
-          </div>
-          <div class="w-full h-2.5 bg-[#070913]/80 rounded-full overflow-hidden border border-white/10 mb-2">
-            <div class="h-full bg-gradient-to-r from-[#00f0ff] via-[#9d4edd] to-[#39ff14] transition-all duration-500" style="width:${Math.round((done / 3) * 100)}%"></div>
-          </div>
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="text-slate-300">${t('perfectDay')}: <b class="text-[#39ff14]">+250 IQ</b></span>
-            <span class="${p.perfectDayClaimed ? 'text-[#39ff14] font-bold' : 'text-slate-400'}">${p.perfectDayClaimed ? t('claimed') : t('freeWheelSpin')}</span>
-          </div>
-        </div>
-
-        <!-- TONIGHT'S RAFFLE TICKETS SUMMARY -->
-        <div onclick="switchTab('wallet')" class="glass-purple rounded-2xl p-3 mb-3.5 cursor-pointer active:scale-[0.98] transition">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="font-display font-bold text-xs text-white">${t('raffleCardTitle')}</div>
-              <div class="text-[10px] text-slate-300 mt-0.5">${t('raffleCardSub')}</div>
-            </div>
-            <div class="text-right shrink-0 ml-2">
-              <div class="font-display font-bold text-sm text-[#39ff14]">$${eco.dailyRafflePoolUsd.toFixed(2)}</div>
-              <div class="text-[10px] text-[#00f0ff] font-bold">🎟 ${eco.myTickets} ${u.vip ? '(x2)' : ''}</div>
-            </div>
-          </div>
-          <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[10px]">
-            <span class="text-slate-300">${t('winChance')}: <b class="text-[#ffd700]">${eco.winChancePct}%</b></span>
-            <span class="text-[#00f0ff] font-bold">${t('openTopBtn')}</span>
-          </div>
-        </div>
-
-        <div class="space-y-2.5 mb-4">
-          ${card('wordle', '🔤', t('wTitle'), t('wDesc'), 150, p.wordle.status, p.wordle.timeSec, 'border-[#00f0ff]/25')}
-          ${card('connections', '🧩', t('cTitle'), t('cDesc', { lives: p.connections.maxLives }), 200, p.connections.status, p.connections.timeSec, 'border-[#9d4edd]/30')}
-          ${card('zip', '〰️', t('zTitle'), t('zDesc'), 150, p.zip.status, p.zip.timeSec, 'border-[#ff2a85]/30')}
-        </div>
-
-        <div class="space-y-2.5">
-          <div class="glass-card rounded-2xl p-3.5 border border-[#9d4edd]/30 flex items-center justify-between gap-2.5">
-            <div>
-              <div class="font-display font-bold text-xs text-white">${t('x2Title')}</div>
-              <div class="text-[11px] text-slate-300 mt-0.5">${t('x2Sub')}</div>
-            </div>
-            <button onclick="claimX2Boost()" ${p.x2BoostClaimed ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${p.x2BoostClaimed ? 'bg-white/10 text-slate-400' : 'btn-purple'}">
-              ${p.x2BoostClaimed ? t('claimed') : '🎬 +250 IQ'}
-            </button>
-          </div>
-
-          ${done > 0 ? `
-            <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/30">
-              <div class="flex items-center justify-between mb-2">
-                <span class="font-display font-bold text-xs text-white">${t('shareTitle')}</span>
-                <span class="text-[10px] text-[#39ff14] font-bold">${t('shareBadge')}</span>
-              </div>
-              <pre class="bg-[#070913]/90 rounded-xl p-2.5 text-[11px] font-mono text-slate-200 whitespace-pre-wrap border border-white/5 mb-2.5">${buildShareCard()}</pre>
-              <button onclick="shareCardTelegram()" class="w-full py-2.5 rounded-xl btn-lime text-xs font-bold">${t('shareBtn')}</button>
-            </div>
-          ` : ''}
-        </div>
-      `;
+      const w = p.wordle;
+      const c = p.connections;
+      const z = p.zip;
+      const wGrid = (w.guesses || []).map(row =>
+        row.eval.map(st => st === 'correct' ? '🟩' : st === 'present' ? '🟨' : '⬛').join('')
+      ).join('\n');
+      const cGrid = (c.guessHistory || []).join('\n');
+      const lines = [
+        `⚡ TonLogic · ${t('dayLabel')} #${serverState.dayNumber} (${countDone()}/3)`,
+        w.guesses.length ? `🔤 ${t('wTitle')}: ${w.status === 'won' ? w.guesses.length + '/' + w.maxRows : 'X'}\n${wGrid}` : '',
+        c.guessHistory.length ? `🧩 ${t('cTitle')}:\n${cGrid}` : '',
+        z.status === 'won' ? `〰️ ${t('zTitle')}: ${formatTime(z.timeSec)}${z.speedBonusWon ? ' ⚡' : ''}` : ''
+      ].filter(Boolean);
+      return lines.join('\n\n');
     }
 
-    function shareCardTelegram() {
-      const txt = buildShareCard();
-      const url = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT_USERNAME}/app?startapp=ref_${serverState.user.tgId}`)}&text=${encodeURIComponent(txt)}`;
+    function shareDailyCard() {
+      const u = serverState.user;
+      const refLink = `https://t.me/${BOT_USERNAME}/app?startapp=ch_${u.tgId}`;
+      const text = buildSharePreviewText();
+      const url = `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent(text)}`;
       if (tg?.openTelegramLink) tg.openTelegramLink(url);
-      else copyText(txt);
+      else copyText(`${text}\n${refLink}`);
     }
 
     function claimX2Boost() {
-      if (countDone() === 0) { showToast(t('tasksLockedSub'), 'gold'); return; }
       showRewardedAd(t('x2Title'), async () => {
         const res = await apiCall('claim_x2_boost');
         if (res) { haptic('success'); render(); }
       });
     }
 
-    /*************************************************************************
-     * GAME 1: WORDLE (RU + EN KEYBOARD)
-     *************************************************************************/
-    function getKeyStates(evalRows) {
-      const rank = { absent: 1, present: 2, correct: 3 };
-      const map = {};
-      evalRows.forEach(row => {
-        for (let i = 0; i < 5; i++) {
-          const ch = row.word[i];
-          const st = row.eval[i];
-          if (!map[ch] || rank[st] > rank[map[ch]]) map[ch] = st;
+    function renderGamesTab(el) {
+      const p = serverState.progress;
+      const u = serverState.user;
+      const eco = serverState.economy;
+      const done = countDone();
+      const pct = Math.round((done / 3) * 100);
+
+      const gameCards = [
+        {
+          id: 'wordle',
+          icon: '🔤',
+          title: t('wTitle'),
+          desc: t('wDesc'),
+          reward: `+${Math.round(150 * u.streakMult)} IQ`,
+          status: p.wordle.status,
+          timeSec: p.wordle.timeSec
+        },
+        {
+          id: 'connections',
+          icon: '🧩',
+          title: t('cTitle'),
+          desc: t('cDesc', { lives: p.connections.maxLives }),
+          reward: `+${Math.round(200 * u.streakMult)} IQ`,
+          status: p.connections.status,
+          timeSec: p.connections.timeSec
+        },
+        {
+          id: 'zip',
+          icon: '〰️',
+          title: t('zTitle'),
+          desc: t('zDesc'),
+          reward: `+${Math.round(150 * u.streakMult)} IQ`,
+          status: p.zip.status,
+          timeSec: p.zip.timeSec
         }
-      });
-      return map;
+      ];
+
+      el.innerHTML = `
+        <!-- DAY PROGRESS -->
+        <div class="glass-cyan rounded-3xl p-4 mb-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#00f0ff]">${t('dayLabel')} #${serverState.dayNumber}</span>
+              <h1 class="font-display font-bold text-lg text-white leading-tight">${t('solvedOf3', { done })}</h1>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] text-slate-400">${t('streakMult')}</div>
+              <div class="font-display font-bold text-sm text-[#ffd700]">x${u.streakMult}</div>
+            </div>
+          </div>
+
+          <div class="w-full h-2.5 rounded-full bg-[#070913]/80 overflow-hidden border border-white/10 mb-2.5">
+            <div class="h-full bg-gradient-to-r from-[#00f0ff] via-[#9d4edd] to-[#39ff14] transition-all duration-500" style="width:${pct}%"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-300">${t('perfectDay')}: <b class="text-[#39ff14]">+250 IQ</b></span>
+            <span class="font-bold ${p.perfectDayClaimed ? 'text-[#39ff14]' : 'text-[#ffd700]'}">
+              ${p.perfectDayClaimed ? t('claimed') : t('freeWheelSpin')}
+            </span>
+          </div>
+        </div>
+
+        <!-- 3 PUZZLE CARDS -->
+        <div class="space-y-2.5 mb-3.5">
+          ${gameCards.map(g => {
+            const isWon = g.status === 'won';
+            const isLost = g.status === 'lost';
+            const btnCls = isWon
+              ? 'bg-[#39ff14]/15 text-[#39ff14] border border-[#39ff14]/45'
+              : isLost
+                ? 'btn-magenta'
+                : 'btn-cyan';
+            const btnText = isWon
+              ? `✓ ${formatTime(g.timeSec)}`
+              : isLost
+                ? t('secondChance')
+                : t('play');
+            return `
+              <div onclick="openGame('${g.id}')" class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] transition border ${isWon ? 'border-[#39ff14]/35' : 'border-white/10'}">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-11 h-11 rounded-2xl bg-[#070913]/80 border border-white/10 flex items-center justify-center text-2xl shrink-0">${g.icon}</div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-display font-bold text-sm text-white">${g.title}</span>
+                      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#00f0ff]/12 text-[#00f0ff]">${g.reward}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 truncate mt-0.5">${g.desc}</div>
+                  </div>
+                </div>
+                <button class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${btnCls}">${btnText}</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- DAILY RAFFLE SUMMARY CARD -->
+        <div class="glass-purple rounded-2xl p-3.5 mb-3.5">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div>
+              <div class="font-display font-bold text-sm text-white">${t('raffleCardTitle')}</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">${t('raffleCardSub')}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-display font-bold text-base text-[#39ff14]">$${eco.dailyRafflePoolUsd.toFixed(2)}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-2.5">
+            <div class="rounded-xl bg-[#070913]/65 border border-white/10 px-3 py-2 flex items-center justify-between">
+              <span class="text-[10px] text-slate-400">${t('myTickets')}</span>
+              <span class="font-display font-bold text-xs text-[#00f0ff]">🎟 ${eco.myTickets} ${u.vip ? 'x2' : ''}</span>
+            </div>
+            <div class="rounded-xl bg-[#070913]/65 border border-white/10 px-3 py-2 flex items-center justify-between">
+              <span class="text-[10px] text-slate-400">${t('winChance')}</span>
+              <span class="font-display font-bold text-xs text-[#ffd700]">${eco.winChancePct}%</span>
+            </div>
+          </div>
+          <button onclick="switchTab('wallet')" class="w-full py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white active:scale-[0.98] transition">
+            ${t('openTopBtn')}
+          </button>
+        </div>
+
+        <!-- DAILY VIDEO BOOST -->
+        <div class="glass-card rounded-2xl p-3.5 mb-3.5 flex items-center justify-between gap-3 border border-[#00f0ff]/25">
+          <div class="min-w-0">
+            <div class="font-display font-bold text-xs text-white">${t('x2Title')}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${t('x2Sub')}</div>
+          </div>
+          <button onclick="claimX2Boost()" ${done === 0 || p.x2BoostClaimed ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 ${p.x2BoostClaimed ? 'bg-[#39ff14]/15 text-[#39ff14]' : done === 0 ? 'bg-white/10 text-slate-500' : 'btn-purple'}">
+            ${p.x2BoostClaimed ? t('doneBtn') : `🎬 +250`}
+          </button>
+        </div>
+
+        <!-- SHARE CARD -->
+        ${done > 0 ? `
+          <div class="glass-card rounded-2xl p-3.5 border border-white/10">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-display font-bold text-xs text-white">${t('shareTitle')}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#9d4edd]/20 text-[#e0aaff]">${t('shareBadge')}</span>
+            </div>
+            <pre class="bg-[#070913]/85 border border-white/10 rounded-xl p-3 text-[11px] leading-snug text-slate-200 font-mono whitespace-pre-wrap mb-2.5">${buildSharePreviewText()}</pre>
+            <button onclick="shareDailyCard()" class="w-full py-2.5 rounded-xl btn-cyan text-xs font-bold">${t('shareBtn')}</button>
+          </div>
+        ` : ''}
+      `;
     }
 
+    /*************************************************************************
+     * GAME 1: WORDLE ("5 букв" / "5 Letters")
+     *************************************************************************/
     function renderWordle(el) {
       const w = serverState.progress.wordle;
       const u = serverState.user;
       const wLang = w.lang === 'en' ? 'en' : 'ru';
-      const keyboard = wLang === 'en' ? EN_KEYBOARD : RU_KEYBOARD;
-      const inBonus = wordleInBonus && w.bonusUnlocked;
-      const guesses = inBonus ? w.bonusGuesses : w.guesses;
-      const maxRows = inBonus ? 6 : w.maxRows;
-      const st = inBonus ? w.bonusStatus : w.status;
-      const keyStates = getKeyStates(guesses);
-      const cellCls = maxRows > 6 ? 'h-12 text-xl' : 'h-[54px] text-2xl';
+      const kb = wLang === 'en' ? EN_KEYBOARD : RU_KEYBOARD;
 
-      let gridHtml = '';
-      for (let r = 0; r < maxRows; r++) {
-        const sub = guesses[r];
-        const isCur = r === guesses.length && st === 'idle';
-        gridHtml += `<div class="grid grid-cols-5 gap-2">`;
-        for (let c = 0; c < 5; c++) {
-          const ch = sub ? sub.word[c] : (isCur ? (wordleInput[c] || '') : '');
-          let cls = 'bg-[#0E1426] border-white/15 text-white';
-          if (sub) {
-            if (sub.eval[c] === 'correct') cls = 'bg-[#39ff14]/20 border-[#39ff14] text-[#39ff14]';
-            else if (sub.eval[c] === 'present') cls = 'bg-[#ffd700]/20 border-[#ffd700] text-[#ffd700]';
-            else cls = 'bg-slate-900/90 border-slate-700 text-slate-500';
-          } else if (ch) {
-            cls = 'bg-[#0E1426] border-[#00f0ff] text-white animate-pop';
-          }
-          gridHtml += `<div class="${cellCls} rounded-xl border-2 flex items-center justify-center font-display font-bold ${cls}">${ch}</div>`;
+      const guesses = wordleInBonus ? w.bonusGuesses : w.guesses;
+      const status = wordleInBonus ? w.bonusStatus : w.status;
+      const maxRows = wordleInBonus ? 6 : w.maxRows;
+
+      // Key coloring map
+      const keyColors = {};
+      const rank = { absent: 1, present: 2, correct: 3 };
+      guesses.forEach(row => {
+        for (let i = 0; i < 5; i++) {
+          const ch = row.word[i];
+          const st = row.eval[i];
+          if (!keyColors[ch] || rank[st] > rank[keyColors[ch]]) keyColors[ch] = st;
         }
-        gridHtml += `</div>`;
+      });
+
+      let rowsHtml = '';
+      for (let r = 0; r < maxRows; r++) {
+        const gRow = guesses[r];
+        const isCurrent = !gRow && r === guesses.length && status === 'idle';
+        rowsHtml += '<div class="grid grid-cols-5 gap-1.5">';
+        for (let c = 0; c < 5; c++) {
+          let letter = '';
+          let cls = 'bg-[#0E1426]/90 border-white/12 text-white';
+          if (gRow) {
+            letter = gRow.word[c];
+            const st = gRow.eval[c];
+            if (st === 'correct') cls = 'bg-[#39ff14]/25 border-[#39ff14] text-[#86ff6b]';
+            else if (st === 'present') cls = 'bg-[#ffd700]/22 border-[#ffd700] text-[#ffe66d]';
+            else cls = 'bg-white/6 border-white/10 text-slate-400';
+          } else if (isCurrent) {
+            if (wordleInput[c]) {
+              letter = wordleInput[c];
+              cls = 'bg-[#00f0ff]/14 border-[#00f0ff] text-white animate-pop';
+            } else if (!wordleInBonus && w.revealedHints?.[c]) {
+              letter = w.revealedHints[c];
+              cls = 'bg-[#9d4edd]/15 border-[#9d4edd]/50 text-[#e0aaff]/70';
+            } else {
+              cls = 'bg-[#0E1426] border-white/20 text-white';
+            }
+          }
+          rowsHtml += `<div class="h-[54px] rounded-xl border-2 flex items-center justify-center font-display font-bold text-2xl transition ${cls}">${letter}</div>`;
+        }
+        rowsHtml += '</div>';
       }
 
-      let hintsBanner = '';
-      if (!inBonus && Object.keys(w.revealedHints || {}).length > 0 && st === 'idle') {
-        const parts = Object.entries(w.revealedHints).map(([idx, ch]) => `#${Number(idx) + 1}: ${ch}`);
-        hintsBanner = `<div class="mb-2.5 px-3 py-1.5 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[11px] font-bold text-[#e0aaff] text-center">${t('hintLabel')} ${parts.join(' · ')}</div>`;
-      }
-
-      let bannerHtml = '';
-      if (!inBonus && w.status === 'won') {
-        bannerHtml = `
+      let statusBanner = '';
+      if (!wordleInBonus && status === 'won') {
+        statusBanner = `
           <div class="glass-card rounded-2xl p-3.5 border border-[#39ff14]/45 mb-3 text-center">
             <div class="font-display font-bold text-sm text-[#39ff14]">${t('wordleWon')}</div>
             <div class="text-[11px] text-slate-300 mt-0.5">${t('wordleClosed')}</div>
-            ${w.bonusStatus === 'locked' ? `
-              <button onclick="unlockSecretWord()" class="mt-2.5 w-full py-2.5 rounded-xl btn-purple text-xs font-bold">
-                ${t('unlockSecret')} · ${u.vip ? t('vipFree') : `🎬 ${t('video')}`}
-              </button>
-            ` : w.bonusStatus === 'idle' ? `
-              <button onclick="wordleInBonus=true; wordleInput=''; render();" class="mt-2.5 w-full py-2.5 rounded-xl btn-cyan text-xs font-bold">
-                ${t('continueSecret')}
-              </button>
-            ` : `
-              <div class="mt-2 text-[11px] font-bold ${w.bonusStatus === 'won' ? 'text-[#39ff14]' : 'text-slate-400'}">
-                ${w.bonusStatus === 'won' ? t('secretDone') : t('secretOver')}
-              </div>
-            `}
+            <div class="mt-2.5 space-y-2">
+              ${!w.bonusUnlocked ? `
+                <button onclick="unlockSecretWord()" class="w-full py-2.5 rounded-xl btn-purple text-xs font-bold">
+                  ${t('unlockSecret')} · ${u.vip ? t('vipFree') : `🎬 ${t('video')}`}
+                </button>
+              ` : w.bonusStatus === 'idle' ? `
+                <button onclick="wordleInBonus=true; wordleInput=''; render();" class="w-full py-2.5 rounded-xl btn-purple text-xs font-bold">${t('continueSecret')}</button>
+              ` : w.bonusStatus === 'won' ? `
+                <div class="text-xs font-bold text-[#39ff14]">${t('secretDone')}</div>
+              ` : `
+                <div class="text-xs text-slate-400">${t('secretOver')}</div>
+              `}
+              <button onclick="closeGameView()" class="w-full py-2 rounded-xl btn-cyan text-xs font-bold">${t('backToGames')}</button>
+            </div>
           </div>
         `;
-      } else if (!inBonus && w.status === 'lost') {
-        bannerHtml = `
+      } else if (!wordleInBonus && status === 'lost') {
+        statusBanner = `
           <div class="glass-magenta rounded-2xl p-3.5 mb-3 text-center">
             <div class="font-display font-bold text-sm text-[#ff85b8]">${t('outOfTries')}</div>
             ${w.secondChancesUsed < 2 ? `
@@ -1094,57 +1239,56 @@
             ` : `<div class="mt-2 text-[11px] text-slate-400">${t('retryLimit')}</div>`}
           </div>
         `;
-      } else if (inBonus && w.bonusStatus !== 'idle') {
-        bannerHtml = `
-          <div class="glass-card rounded-2xl p-3.5 border border-[#00f0ff]/40 mb-3 text-center">
-            <div class="font-display font-bold text-sm ${w.bonusStatus === 'won' ? 'text-[#39ff14]' : 'text-[#ff85b8]'}">
-              ${w.bonusStatus === 'won' ? t('secretDone') : t('secretOver')}
+      } else if (wordleInBonus && status !== 'idle') {
+        statusBanner = `
+          <div class="glass-card rounded-2xl p-3.5 border ${status === 'won' ? 'border-[#39ff14]/45' : 'border-[#ff2a85]/45'} mb-3 text-center">
+            <div class="font-display font-bold text-sm ${status === 'won' ? 'text-[#39ff14]' : 'text-[#ff85b8]'}">
+              ${status === 'won' ? t('secretDone') : t('secretOver')}
             </div>
             <button onclick="closeGameView()" class="mt-2.5 w-full py-2 rounded-xl btn-cyan text-xs font-bold">${t('backToGames')}</button>
           </div>
         `;
       }
 
+      const keyGap = wLang === 'ru' ? 'gap-[3px]' : 'gap-1';
+      const keyFont = wLang === 'ru' ? 'text-[14px]' : 'text-[15px]';
+
       el.innerHTML = `
-        <div class="flex flex-col justify-between min-h-[calc(100dvh-132px)]">
-          <div>
-            <div class="flex items-center justify-between mb-3">
-              <button onclick="closeGameView()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-200">${t('back')}</button>
-              <div class="text-center">
-                <div class="font-display font-bold text-base text-white">${inBonus ? t('secretWord') : t('wTitle')}</div>
-                <div id="active-game-timer" class="text-xs font-mono text-[#00f0ff]">${formatTime(localTimers.wordle)}</div>
-              </div>
-              ${!inBonus && w.status === 'idle' ? `
-                <button onclick="wordleHint()" class="px-3 py-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-xs font-bold text-[#e0aaff]">
-                  💡 ${u.hints > 0 ? `(${u.hints})` : t('video')}
-                </button>
-              ` : '<div class="w-16"></div>'}
+        <div class="flex flex-col min-h-[calc(100vh-120px)]">
+          <div class="flex items-center justify-between mb-2.5">
+            <button onclick="${wordleInBonus ? 'wordleInBonus=false; wordleInput=\'\'; render();' : 'closeGameView()'}" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-200">${t('back')}</button>
+            <div class="text-center">
+              <div class="font-display font-bold text-base text-white">${wordleInBonus ? t('secretWord') : t('wTitle')}</div>
+              <div id="active-game-timer" class="text-xs font-mono text-[#00f0ff]">${formatTime(localTimers.wordle)}</div>
             </div>
-
-            ${bannerHtml}
-            ${hintsBanner}
-
-            <div class="w-full max-w-[336px] mx-auto space-y-2 my-3">${gridHtml}</div>
+            ${!wordleInBonus && status === 'idle' ? `
+              <button onclick="wordleHint()" class="px-3 py-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-xs font-bold text-[#e0aaff]">
+                💡 ${u.hints > 0 ? `(${u.hints})` : t('video')}
+              </button>
+            ` : '<div class="w-16"></div>'}
           </div>
 
-          ${st === 'idle' ? `
-            <div class="-mx-2.5 pt-2 pb-1 space-y-2">
-              ${keyboard.map((row, rIdx) => `
-                <div class="flex justify-center ${rIdx === 2 ? 'gap-1' : 'gap-[3px]'}">
-                  ${row.map(key => {
-                    const isBack = key === '⌫';
-                    const ks = keyStates[key];
-                    let kCls = 'bg-slate-800/95 text-white border-white/15';
-                    if (ks === 'correct') kCls = 'bg-[#39ff14]/25 text-[#39ff14] border-[#39ff14]/65';
-                    else if (ks === 'present') kCls = 'bg-[#ffd700]/25 text-[#ffd700] border-[#ffd700]/65';
-                    else if (ks === 'absent') kCls = 'bg-slate-950/90 text-slate-500 border-white/5';
-                    if (isBack) kCls = 'bg-[#ff2a85]/18 text-[#ff85b8] border-[#ff2a85]/45';
-                    return `<button onclick="wordleKey('${key}')" class="${isBack ? 'w-[52px] shrink-0 text-lg' : 'flex-1 text-[15px]'} h-[50px] rounded-xl border font-bold flex items-center justify-center active:scale-90 transition ${kCls}">${key}</button>`;
+          ${statusBanner}
+
+          <div class="w-full max-w-[310px] mx-auto space-y-1.5 mb-3">${rowsHtml}</div>
+
+          ${status === 'idle' ? `
+            <div class="mt-auto pt-2 -mx-2 space-y-1.5">
+              ${kb.map(row => `
+                <div class="flex justify-center ${keyGap}">
+                  ${row.map(k => {
+                    const isDel = k === '⌫';
+                    const st = keyColors[k];
+                    let cls = 'bg-[#172038] border-white/12 text-white';
+                    if (isDel) cls = 'bg-[#ff2a85]/20 border-[#ff2a85]/45 text-[#ff85b8] px-2.5';
+                    else if (st === 'correct') cls = 'bg-[#39ff14]/28 border-[#39ff14] text-[#86ff6b]';
+                    else if (st === 'present') cls = 'bg-[#ffd700]/25 border-[#ffd700] text-[#ffe66d]';
+                    else if (st === 'absent') cls = 'bg-[#0b1020] border-white/5 text-slate-500';
+                    return `<button onclick="wordlePress('${k}')" class="${isDel ? 'min-w-[42px]' : 'flex-1'} h-[48px] rounded-xl border font-bold ${keyFont} flex items-center justify-center active:scale-90 transition ${cls}">${k}</button>`;
                   }).join('')}
                 </div>
               `).join('')}
-
-              <button onclick="wordleKey('SUBMIT')" class="w-full h-12 rounded-xl font-display font-bold text-sm tracking-wide transition ${wordleInput.length === 5 ? 'btn-cyan' : 'bg-[#00f0ff]/12 text-[#00f0ff]/80 border border-[#00f0ff]/35'}">
+              <button onclick="submitWordle()" ${wordleInput.length < 5 ? 'disabled' : ''} class="w-full h-[46px] rounded-xl font-display font-bold text-sm tracking-wide transition ${wordleInput.length === 5 ? 'btn-cyan' : 'bg-white/10 text-slate-400 border border-white/10'}">
                 ${t('checkWord')}
               </button>
             </div>
@@ -1153,27 +1297,37 @@
       `;
     }
 
-    async function wordleKey(key) {
-      if (isBusy) return;
+    function wordlePress(key) {
+      if (isBusy || !serverState) return;
       const w = serverState.progress.wordle;
-      const st = wordleInBonus ? w.bonusStatus : w.status;
-      if (st !== 'idle') return;
-
+      const status = wordleInBonus ? w.bonusStatus : w.status;
+      if (status !== 'idle') return;
       if (key === '⌫') {
-        if (wordleInput.length > 0) { wordleInput = wordleInput.slice(0, -1); haptic('light'); render(); }
+        if (wordleInput.length > 0) {
+          wordleInput = wordleInput.slice(0, -1);
+          haptic('light');
+          render();
+        }
+      } else if (wordleInput.length < 5) {
+        wordleInput += key;
+        haptic('light');
+        render();
+      }
+    }
+
+    async function submitWordle() {
+      if (isBusy || !serverState) return;
+      if (wordleInput.length !== 5) {
+        haptic('warning');
+        showToast(t('need5Letters'), 'gold');
         return;
       }
-      if (key === 'SUBMIT') {
-        if (wordleInput.length < 5) { showToast(t('need5Letters'), 'gold'); haptic('warning'); return; }
-        const word = wordleInput;
+      const word = wordleInput;
+      const res = await apiCall('wordle_guess', { word, bonus: wordleInBonus, timeSec: localTimers.wordle });
+      if (res) {
         wordleInput = '';
-        const res = await apiCall('wordle_guess', { word, bonus: wordleInBonus, timeSec: localTimers.wordle });
-        if (res) { haptic('medium'); render(); }
-        return;
-      }
-      const allowedRe = w.lang === 'en' ? /^[A-Z]$/ : /^[А-ЯЁ]$/;
-      if (wordleInput.length < 5 && allowedRe.test(key)) {
-        wordleInput += key; haptic('light'); render();
+        haptic('medium');
+        render();
       }
     }
 
@@ -1187,10 +1341,12 @@
         });
       }
     }
+
     function wordleSecondChance() {
       const go = async () => { const r = await apiCall('wordle_second_chance'); if (r) render(); };
       if (serverState.user.vip) go(); else showRewardedAd(t('retryWordle'), go);
     }
+
     function unlockSecretWord() {
       const go = async () => {
         const r = await apiCall('wordle_unlock_bonus');
@@ -1198,6 +1354,19 @@
       };
       if (serverState.user.vip) go(); else showRewardedAd(t('unlockSecret'), go);
     }
+
+    window.addEventListener('keydown', (e) => {
+      if (activeGame !== 'wordle' || !serverState || isBusy) return;
+      const wLang = serverState.progress.wordle.lang === 'en' ? 'en' : 'ru';
+      if (e.key === 'Backspace') { e.preventDefault(); wordlePress('⌫'); }
+      else if (e.key === 'Enter') { e.preventDefault(); submitWordle(); }
+      else if (e.key.length === 1) {
+        const up = e.key.toUpperCase().replace('Ё', 'Е');
+        if ((wLang === 'ru' && /^[А-Я]$/.test(up)) || (wLang === 'en' && /^[A-Z]$/.test(up))) {
+          wordlePress(up);
+        }
+      }
+    });
 
     /*************************************************************************
      * GAME 2: CONNECTIONS (RU + EN)
@@ -1263,7 +1432,7 @@
               let cls = 'bg-[#0E1426] border-white/12 text-slate-100';
               if (sel) cls = 'bg-[#00f0ff]/20 border-[#00f0ff] text-[#00f0ff] shadow-[0_0_12px_rgba(0,240,255,0.3)] scale-[0.97]';
               else if (hinted) cls = 'bg-[#9d4edd]/25 border-[#9d4edd] text-[#e0aaff]';
-              return `<button onclick="toggleConn('${word}')" ${c.status !== 'idle' ? 'disabled' : ''} class="h-16 px-1 rounded-xl border text-[11px] font-bold leading-tight flex items-center justify-center text-center break-words transition ${cls}">${word}</button>`;
+              return `<button data-w="${word.replace(/"/g, '&quot;')}" onclick="toggleConn(this.dataset.w)" ${c.status !== 'idle' ? 'disabled' : ''} class="h-16 px-1 rounded-xl border text-[11px] font-bold leading-tight flex items-center justify-center text-center break-words transition ${cls}">${word}</button>`;
             }).join('')}
           </div>
         ` : ''}
@@ -1536,13 +1705,15 @@
       for (let i = 0; i < 25; i++) {
         const isSafe = act ? act.revealed.includes(i) : (lastExplosion?.revealed || []).includes(i);
         const isBoom = !act && lastExplosion?.explodedAt === i;
+        const isPending = pendingMineCell === i;
         const showHidden = !act && lastExplosion && (lastExplosion.minesPositions || []).includes(i) && !isBoom;
         let cls = 'bg-[#0E1426] border-white/12';
         let content = '<span class="w-1.5 h-1.5 rounded-full bg-white/15"></span>';
         if (isSafe) { cls = 'bg-[#39ff14]/20 border-[#39ff14] animate-pop'; content = '<span class="text-lg">💎</span>'; }
+        else if (isPending) { cls = 'bg-[#00f0ff]/20 border-[#00f0ff] animate-pulse'; content = '<span class="w-3 h-3 rounded-full border-2 border-[#00f0ff] border-t-transparent animate-spin"></span>'; }
         else if (isBoom) { cls = 'bg-[#ff2a85]/30 border-[#ff2a85] animate-shake'; content = '<span class="text-lg">💥</span>'; }
         else if (showHidden) { cls = 'bg-[#ff2a85]/10 border-[#ff2a85]/35 opacity-75'; content = '<span class="text-sm">💣</span>'; }
-        cellsHtml += `<button onclick="clickMine(${i})" ${!act || isSafe ? 'disabled' : ''} class="aspect-square rounded-xl border flex items-center justify-center transition active:scale-90 ${cls}">${content}</button>`;
+        cellsHtml += `<button onclick="clickMine(${i})" ${!act || isSafe || isPending ? 'disabled' : ''} class="aspect-square rounded-xl border flex items-center justify-center transition active:scale-90 ${cls}">${content}</button>`;
       }
 
       el.innerHTML = `
@@ -1602,10 +1773,17 @@
     }
     async function clickMine(cell) {
       if (isBusy) return;
-      const res = await apiCall('mines_click', { cell });
-      if (res) {
-        if (res.minesResult?.exploded) { lastExplosion = res.minesResult; haptic('error'); }
-        else haptic('light');
+      pendingMineCell = cell;
+      haptic('light');
+      render();
+      try {
+        const res = await apiCall('mines_click', { cell });
+        if (res) {
+          if (res.minesResult?.exploded) { lastExplosion = res.minesResult; haptic('error'); }
+          else haptic('medium');
+        }
+      } finally {
+        pendingMineCell = null;
         render();
       }
     }
@@ -1953,7 +2131,13 @@
             </div>
             <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden mb-2"><div class="h-full bg-[#00f0ff]" style="width:${mainPct}%"></div></div>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
-        <!-- STARS SHOP (REAL TELEGRAM STARS XTR) -->
+              <span>${t('mainReq')}</span>
+              <button onclick="reqWithdraw('main')" class="text-[#00f0ff] font-bold">${t('withdrawBtn')}</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STARS SHOP -->
         <h3 class="font-display font-bold text-sm text-white mb-2 px-1">${t('shopTitle')}</h3>
         <div class="space-y-2 mb-4">
           <div class="glass-cyan rounded-2xl p-3.5 flex items-center justify-between gap-3">
@@ -1978,25 +2162,6 @@
             </button>
           </div>
         </div>
-
-        <!-- OWNER-ONLY ADMIN PANEL -->
-        ${serverState.isAdmin ? `
-          <details class="glass-magenta rounded-2xl p-3.5 mb-3">
-            <summary class="font-display font-bold text-xs text-[#ff85b8] cursor-pointer">🔐 Панель владельца (только ты)</summary>
-            <div class="grid grid-cols-2 gap-2 mt-3">
-              <button onclick="adminAct('admin_setup_webhook')" class="col-span-2 py-2.5 px-2 rounded-xl btn-cyan text-xs font-bold">🤖 Включить вебхук @TonLogicAppBot</button>
-              <button onclick="buyStarsItem('test_1star')" class="py-2 px-2 rounded-xl bg-[#ffd700]/20 border border-[#ffd700]/50 text-[#ffd700] text-[11px] font-bold">⭐ Тест оплаты (1 Star)</button>
-              <button onclick="adminAct('admin_test_remind')" class="py-2 px-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[#e0aaff] text-[11px] font-bold">🔔 Тест утреннего пуша</button>
-              <button onclick="adminAct('admin_add_iq')" class="py-2 px-2 rounded-xl bg-[#00f0ff]/15 border border-[#00f0ff]/40 text-[#00f0ff] text-[11px] font-bold">+500 IQ (+5 билетов)</button>
-              <button onclick="adminAct('admin_toggle_vip')" class="py-2 px-2 rounded-xl bg-[#ffd700]/15 border border-[#ffd700]/40 text-[#ffd700] text-[11px] font-bold">Вкл/Выкл VIP x2</button>
-              <button onclick="adminAct('admin_run_nightly', {date:'today'})" class="py-2 px-2 rounded-xl bg-[#39ff14]/15 border border-[#39ff14]/40 text-[#39ff14] text-[11px] font-bold">🎲 Тест розыгрыша дня</button>
-              <button onclick="adminAct('admin_run_weekly')" class="py-2 px-2 rounded-xl bg-[#9d4edd]/20 border border-[#9d4edd]/45 text-[#e0aaff] text-[11px] font-bold">🏆 Тест Топа недели</button>
-            </div>
-            <div class="mt-2.5 text-[10px] text-slate-300 text-center">
-              AdsGram SDK: <b class="${serverState.adsgramBlockId ? 'text-[#39ff14]' : 'text-[#ffd700]'}">${serverState.adsgramBlockId ? `Подключён (${serverState.adsgramBlockId})` : 'Ожидает ADSGRAM_BLOCK_ID в Vercel'}</b>
-            </div>
-          </details>
-        ` : ''}
 
         <div class="text-center text-[10px] text-slate-500 mt-2">${t('inactivityNote')}</div>
       `;
@@ -2041,7 +2206,14 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       updateUtcCountdown();
-      const res = await apiCall('bootstrap');
+      const cached = loadStateCache();
+      if (cached) {
+        serverState = cached;
+        syncLocalFromState();
+        updateHeader();
+        render();
+      }
+      const res = await apiCall('bootstrap', {}, { silent: Boolean(cached) });
       if (res) render();
     });
   </script>
