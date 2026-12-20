@@ -87,6 +87,51 @@
       transition: transform 0.14s ease;
     }
     .btn-lime:active { transform: scale(0.97); }
+
+    /* AdsGram Task Web Component Styling */
+    adsgram-task.adsgram-task-card {
+      --adsgram-task-font-size: 14px;
+      --adsgram-task-icon-size: 40px;
+      --adsgram-task-icon-title-gap: 12px;
+      --adsgram-task-icon-border-radius: 12px;
+      --adsgram-task-button-width: 78px;
+      display: block;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(0, 240, 255, 0.08), rgba(14, 20, 38, 0.88));
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.08);
+      color: #F8FAFC;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .ag-task-reward {
+      margin: 2px 0 0 0;
+      font-size: 11px;
+      font-weight: 700;
+      color: #00f0ff;
+    }
+    .ag-task-btn {
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      background: linear-gradient(135deg, #9d4edd 0%, #7b2cbf 100%);
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .ag-task-btn-claim {
+      background: linear-gradient(135deg, #00f0ff 0%, #0ea5e9 100%);
+      color: #04060C;
+    }
+    .ag-task-btn-done {
+      background: rgba(57, 255, 20, 0.16);
+      border: 1px solid rgba(57, 255, 20, 0.42);
+      color: #39ff14;
+    }
+
     @keyframes popIn { 0% { transform: scale(0.9); opacity: 0.6; } 60% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
     @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
     @keyframes wallFlash { 0%, 100% { filter: brightness(1); } 40% { filter: brightness(2.4) drop-shadow(0 0 12px #ffffff); } }
@@ -307,6 +352,16 @@
         chestSub: 'Посмотри видео и забери +200 IQ',
         doneBtn: 'Готово ✓',
         openBtn: '🎬 Открыть',
+        autoTasksTitle: 'Авто-задания AdsGram',
+        autoTaskReward: '+{iq} IQ · 🎟 +{tix}',
+        autoTaskGo: 'Открыть',
+        autoTaskClaim: 'Забрать',
+        autoTaskDone: 'Готово ✓',
+        autoTaskEmpty: 'Сейчас нет новых авто-заданий — загляни позже или открой Сундук дня!',
+        autoTaskBlocked: 'Не удалось загрузить авто-задание (проверь связь или блокировщик рекламы).',
+        autoTaskTooLong: 'Сессия устарела — перезапусти @TonLogicAppBot, чтобы загрузить задания.',
+        autoTaskLimitReached: '✓ Дневной лимит авто-заданий выполнен ({done}/{max})',
+        autoTaskDebugBanner: 'ТЕСТОВЫЙ РЕЖИМ (DEBUG) — награда не начисляется',
         partnerTasksTitle: 'Партнёрские задания',
         holdBadge: '30% сразу · 70% холд 48ч',
         noTasks: 'Активных партнёрских заданий сейчас нет — загляни позже или открой Сундук дня!',
@@ -468,6 +523,16 @@
         chestSub: 'Watch a short video for +200 IQ',
         doneBtn: 'Done ✓',
         openBtn: '🎬 Open',
+        autoTasksTitle: 'Sponsored Tasks (AdsGram)',
+        autoTaskReward: '+{iq} IQ · 🎟 +{tix}',
+        autoTaskGo: 'Open',
+        autoTaskClaim: 'Claim',
+        autoTaskDone: 'Done ✓',
+        autoTaskEmpty: 'No sponsored tasks right now — check back later or open the Daily Chest!',
+        autoTaskBlocked: 'Could not load sponsored task (check connection or ad blocker).',
+        autoTaskTooLong: 'Session expired — reopen @TonLogicAppBot to load new tasks.',
+        autoTaskLimitReached: '✓ Daily sponsored task limit reached ({done}/{max})',
+        autoTaskDebugBanner: 'DEBUG PREVIEW — no live reward credited',
         partnerTasksTitle: 'Partner Tasks',
         holdBadge: '30% instant · 70% held 48h',
         noTasks: 'No active partner tasks right now — check back later or open the Daily Chest!',
@@ -567,6 +632,7 @@
     let prizesSubTab = 'top';
     let activeGame = null;
     let isBusy = false;
+    let adsgramTaskDebug = false;
 
     let wordleInput = '';
     let wordleInBonus = false;
@@ -697,6 +763,13 @@
       r.classList.add('hidden'); r.classList.remove('flex');
     }
 
+    function toggleAdsgramTaskDebug() {
+      adsgramTaskDebug = !adsgramTaskDebug;
+      closeModal();
+      switchTab('tasks');
+      showToast(adsgramTaskDebug ? '🧪 Debug-режим AdsGram Task ВКЛ' : 'Боевой режим AdsGram Task ВКЛ', 'cyan');
+    }
+
     function openAdminModal() {
       if (!serverState?.isAdmin) return;
       haptic('light');
@@ -710,17 +783,31 @@
             <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-white/10 text-slate-300 text-xs font-bold flex items-center justify-center active:scale-90">✕</button>
           </div>
 
-          <div class="mb-3 px-3 py-2 rounded-xl bg-[#070913]/80 border border-white/10 flex items-center justify-between text-[11px]">
-            <span class="text-slate-400">AdsGram SDK:</span>
-            <b class="${serverState.adsgramBlockId ? 'text-[#39ff14]' : 'text-[#ffd700]'}">
-              ${serverState.adsgramBlockId ? `Подключён (${serverState.adsgramBlockId})` : 'Нет ADSGRAM_BLOCK_ID'}
-            </b>
+          <div class="mb-3 px-3 py-2 rounded-xl bg-[#070913]/80 border border-white/10 space-y-1.5 text-[11px]">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">AdsGram Video:</span>
+              <b class="${serverState.adsgramBlockId ? 'text-[#39ff14]' : 'text-[#ffd700]'}">
+                ${serverState.adsgramBlockId ? `Подключён (${serverState.adsgramBlockId})` : 'Нет ADSGRAM_BLOCK_ID'}
+              </b>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">AdsGram Task:</span>
+              <b class="${serverState.adsgramTaskBlockId ? 'text-[#39ff14]' : 'text-[#ffd700]'}">
+                ${serverState.adsgramTaskBlockId ? `Подключён (${serverState.adsgramTaskBlockId})` : 'Нет ADSGRAM_TASK_BLOCK_ID'}
+              </b>
+            </div>
           </div>
 
           <div class="space-y-2">
             <button onclick="closeModal(); adminAct('admin_setup_webhook')" class="w-full py-2.5 px-3 rounded-xl btn-cyan text-xs font-bold">
               🤖 Включить вебхук @TonLogicAppBot
             </button>
+
+            ${serverState.adsgramTaskBlockId ? `
+              <button onclick="toggleAdsgramTaskDebug()" class="w-full py-2 px-3 rounded-xl bg-[#00f0ff]/12 border border-[#00f0ff]/35 text-[#00f0ff] text-[11px] font-bold active:scale-95">
+                🧪 ${adsgramTaskDebug ? 'Выключить' : 'Включить'} тест AdsGram Task (debug)
+              </button>
+            ` : ''}
 
             <div class="grid grid-cols-2 gap-2">
               <button onclick="closeModal(); buyStarsItem('test_1star')" class="py-2.5 px-2 rounded-xl bg-[#ffd700]/18 border border-[#ffd700]/45 text-[#ffd700] text-[11px] font-bold active:scale-95">
@@ -1892,8 +1979,56 @@
     }
 
     /*************************************************************************
-     * TAB 3: TASKS
+     * TAB 3: TASKS (DAILY CHEST + ADSGRAM TASK + PARTNER TASKS)
      *************************************************************************/
+    function mountAdsgramTaskWidget() {
+      const widget = document.getElementById('adsgram-task-widget');
+      const wrap = document.getElementById('adsgram-task-wrap');
+      const fallback = document.getElementById('adsgram-task-fallback');
+      if (!widget || !wrap || !fallback) return;
+
+      const showFallback = (msg) => {
+        wrap.classList.add('hidden');
+        fallback.textContent = msg;
+        fallback.classList.remove('hidden');
+      };
+
+      if (!window.customElements || !window.customElements.get('adsgram-task')) {
+        setTimeout(() => {
+          if (!window.customElements || !window.customElements.get('adsgram-task')) {
+            showFallback(t('autoTaskBlocked'));
+          }
+        }, 1200);
+      }
+
+      widget.addEventListener('reward', async (event) => {
+        const detail = event?.detail || '';
+        const isDebug = Boolean(adsgramTaskDebug && serverState?.isAdmin);
+        const res = await apiCall('adsgram_task_reward', { detail, debug: isDebug });
+        if (res) {
+          haptic('success');
+          const cntEl = document.getElementById('adsgram-task-count');
+          if (cntEl && serverState?.progress) {
+            const done = serverState.progress.adsgramTasksDoneToday || 0;
+            const lim = serverState.adsgramTaskDailyLimit || 10;
+            cntEl.textContent = `${done}/${lim}`;
+          }
+        }
+      });
+
+      widget.addEventListener('onBannerNotFound', () => {
+        showFallback(t('autoTaskEmpty'));
+      });
+
+      widget.addEventListener('onError', () => {
+        showFallback(t('autoTaskBlocked'));
+      });
+
+      widget.addEventListener('onTooLongSession', () => {
+        showFallback(t('autoTaskTooLong'));
+      });
+    }
+
     function renderTasksTab(el) {
       if (countDone() === 0) {
         el.innerHTML = `
@@ -1909,6 +2044,12 @@
 
       const p = serverState.progress;
       const tasks = serverState.tasks || [];
+      const safeTaskBlockId = String(serverState.adsgramTaskBlockId || '').replace(/[^A-Za-z0-9_-]/g, '');
+      const taskLimit = serverState.adsgramTaskDailyLimit || 10;
+      const taskDone = p.adsgramTasksDoneToday || 0;
+      const taskReward = serverState.adsgramTaskRewardIq || 300;
+      const taskTix = Math.floor(taskReward / 100);
+      const isDebugTask = Boolean(adsgramTaskDebug && serverState.isAdmin);
 
       el.innerHTML = `
         <div class="glass-cyan rounded-2xl p-3.5 mb-4 flex items-center justify-between gap-3">
@@ -1920,6 +2061,41 @@
             ${p.chestsClaimed >= 2 ? t('doneBtn') : t('openBtn')}
           </button>
         </div>
+
+        ${safeTaskBlockId ? `
+          <div id="adsgram-task-section" class="mb-4">
+            <div class="flex items-center justify-between mb-2 px-1">
+              <h3 class="font-display font-bold text-sm text-white">${t('autoTasksTitle')}</h3>
+              <span id="adsgram-task-count" class="text-[10px] font-bold text-[#00f0ff]">${taskDone}/${taskLimit}</span>
+            </div>
+            ${isDebugTask ? `
+              <div class="mb-2 px-3 py-1.5 rounded-xl bg-[#ffd700]/15 border border-[#ffd700]/45 text-[10px] font-bold text-[#ffd700] text-center">
+                ${t('autoTaskDebugBanner')}
+              </div>
+            ` : ''}
+            ${taskDone >= taskLimit && !isDebugTask ? `
+              <div class="glass-card rounded-2xl p-3.5 text-center text-xs font-bold text-[#39ff14] border border-[#39ff14]/35">
+                ${t('autoTaskLimitReached', { done: taskDone, max: taskLimit })}
+              </div>
+            ` : `
+              <div id="adsgram-task-wrap">
+                <adsgram-task
+                  id="adsgram-task-widget"
+                  data-block-id="${safeTaskBlockId}"
+                  data-debug="${isDebugTask ? 'true' : 'false'}"
+                  data-debug-console="false"
+                  class="adsgram-task-card"
+                >
+                  <p slot="reward" class="ag-task-reward">${t('autoTaskReward', { iq: taskReward, tix: taskTix })}</p>
+                  <div slot="button" class="ag-task-btn">${t('autoTaskGo')}</div>
+                  <div slot="claim" class="ag-task-btn ag-task-btn-claim">${t('autoTaskClaim')}</div>
+                  <div slot="done" class="ag-task-btn ag-task-btn-done">${t('autoTaskDone')}</div>
+                </adsgram-task>
+              </div>
+              <div id="adsgram-task-fallback" class="hidden glass-card rounded-2xl p-3.5 text-center text-xs text-slate-400"></div>
+            `}
+          </div>
+        ` : ''}
 
         <div class="flex items-center justify-between mb-2 px-1">
           <h3 class="font-display font-bold text-sm text-white">${t('partnerTasksTitle')}</h3>
@@ -1957,6 +2133,10 @@
           </div>
         `}
       `;
+
+      if (safeTaskBlockId) {
+        mountAdsgramTaskWidget();
+      }
     }
 
     function claimChest() {
