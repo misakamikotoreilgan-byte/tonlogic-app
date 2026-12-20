@@ -6,6 +6,24 @@ const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const ADMIN_TG_ID = String(process.env.ADMIN_TG_ID || '').trim();
 const ADSGRAM_BLOCK_ID = (process.env.ADSGRAM_BLOCK_ID || '').trim();
 
+// Внутрипроцессный кэш (живёт между запросами на тёплой функции Vercel в fra1)
+const MEM_CACHE = {
+  puzzles: new Map(), // todayStr -> { data, ts }
+  global: new Map()   // todayStr -> { data, ts }
+};
+const PUZZLE_TTL_MS = 10 * 60 * 1000; // 10 минут
+const GLOBAL_TTL_MS = 15 * 1000;      // 15 секунд
+
+// Быстрые игровые действия: не перечитываем друзей, задания и историю выводов на каждый клик
+const LITE_ACTIONS = new Set([
+  'set_lang',
+  'wordle_guess', 'wordle_hint', 'wordle_second_chance', 'wordle_unlock_bonus',
+  'conn_guess', 'conn_hint', 'conn_second_chance',
+  'zip_submit', 'zip_hint',
+  'mines_start', 'mines_click', 'mines_cashout', 'mines_restore_rounds',
+  'wheel_spin', 'claim_x2_boost', 'claim_daily_chest'
+]);
+
 const TON_PRICE_USD = 5.20;
 const STARS_ITEMS = {
   vip_30d: {
@@ -287,13 +305,59 @@ function validateZipPath(path, zipData) {
  * 4. CORE DATA LOADERS & ECONOMY HELPERS
  ****************************************************************************/
 async function getTodayPuzzle(todayStr) {
+  const cached = MEM_CACHE.puzzles.get(todayStr);
+  if (cached && Date.now() - cached.ts < PUZZLE_TTL_MS) return cached.data;
+
   const exact = await sbFetch(`daily_puzzles?puzzle_date=eq.${todayStr}&select=*`);
-  if (exact && exact.length > 0) return exact[0];
+  if (exact && exact.length > 0) {
+    MEM_CACHE.puzzles.set(todayStr, { data: exact[0], ts: Date.now() });
+    return exact[0];
+  }
 
   const all = await sbFetch(`daily_puzzles?select=*&order=day_number.asc`);
   if (!all || all.length === 0) throw new Error('No puzzles found in daily_puzzles');
   const dayIdx = Math.floor(Date.now() / 86400000) % all.length;
-  return all[dayIdx];
+  const picked = all[dayIdx];
+  MEM_CACHE.puzzles.set(todayStr, { data: picked, ts: Date.now() });
+  return picked;
+}
+
+async function loadUserAndProgressFast(tgUser, startParam, todayStr) {
+  const tgId = Number(tgUser.id);
+  // 1 параллельный запрос вместо 2–3 последовательных для 99% возвращающихся игроков
+  const [existingUsers, existingProgress, puzzle] = await Promise.all([
+    sbFetch(`users?tg_id=eq.${tgId}&select=*`),
+    sbFetch(`user_daily_progress?tg_id=eq.${tgId}&puzzle_date=eq.${todayStr}&select=*`),
+    getTodayPuzzle(todayStr)
+  ]);
+
+  let user;
+  if (existingUsers && existingUsers.length > 0) {
+    user = existingUsers[0];
+    if (user.username !== (tgUser.username || null) || user.first_name !== (tgUser.first_name || null)) {
+      user.username = tgUser.username || null;
+      user.first_name = tgUser.first_name || 'Player';
+      sbFetch(`users?tg_id=eq.${tgId}`, {
+        method: 'PATCH',
+        body: {
+          username: user.username,
+          first_name: user.first_name,
+          updated_at: new Date().toISOString()
+        },
+        prefer: ''
+      }).catch(() => {});
+    }
+    if (!user.lang) user.lang = detectInitialLang(tgUser);
+  } else {
+    user = await getOrCreateUser(tgUser, startParam);
+  }
+
+  let progress = existingProgress && existingProgress.length > 0 ? existingProgress[0] : null;
+  if (!progress) {
+    progress = await getOrCreateProgress(user, todayStr);
+  }
+
+  return { user, progress, puzzle };
 }
 
 async function getOrCreateUser(tgUser, startParam) {
@@ -388,35 +452,36 @@ async function getOrCreateProgress(user, todayStr) {
 }
 
 async function addIq(user, delta, reason, todayStr, meta = {}, countsForWeekly = true) {
-  const freshRows = await sbFetch(`users?tg_id=eq.${user.tg_id}&select=iq_today,iq_weekly`);
-  const curToday = freshRows?.[0]?.iq_today ?? user.iq_today ?? 0;
-  const curWeekly = freshRows?.[0]?.iq_weekly ?? user.iq_weekly ?? 0;
+  const curToday = Number(user.iq_today || 0);
+  const curWeekly = Number(user.iq_weekly || 0);
   const nextToday = Math.max(0, curToday + delta);
   const nextWeekly = (countsForWeekly && delta > 0) ? (curWeekly + delta) : curWeekly;
 
-  await sbFetch(`users?tg_id=eq.${user.tg_id}`, {
-    method: 'PATCH',
-    body: {
-      iq_today: nextToday,
-      iq_weekly: nextWeekly,
-      updated_at: new Date().toISOString()
-    },
-    prefer: ''
-  });
   user.iq_today = nextToday;
   user.iq_weekly = nextWeekly;
 
-  await sbFetch('iq_ledger', {
-    method: 'POST',
-    body: {
-      tg_id: user.tg_id,
-      puzzle_date: todayStr,
-      amount: delta,
-      reason,
-      meta
-    },
-    prefer: ''
-  });
+  await Promise.all([
+    sbFetch(`users?tg_id=eq.${user.tg_id}`, {
+      method: 'PATCH',
+      body: {
+        iq_today: nextToday,
+        iq_weekly: nextWeekly,
+        updated_at: new Date().toISOString()
+      },
+      prefer: ''
+    }),
+    sbFetch('iq_ledger', {
+      method: 'POST',
+      body: {
+        tg_id: user.tg_id,
+        puzzle_date: todayStr,
+        amount: delta,
+        reason,
+        meta
+      },
+      prefer: ''
+    })
+  ]);
 
   return nextToday;
 }
@@ -496,6 +561,7 @@ async function checkPerfectDayBonus(user, progress, todayStr) {
 
 async function logRevenue(tgId, todayStr, sourceType, grossUsd, meta = {}) {
   const netUsd = Number((grossUsd * 0.65).toFixed(6));
+  MEM_CACHE.global.delete(todayStr);
   await sbFetch('revenue_events', {
     method: 'POST',
     body: {
@@ -510,13 +576,21 @@ async function logRevenue(tgId, todayStr, sourceType, grossUsd, meta = {}) {
   });
 }
 
-async function getEconomySnapshot(todayStr, user) {
+async function getSharedGlobalData(todayStr, forceFresh = false) {
+  const cached = MEM_CACHE.global.get(todayStr);
+  if (!forceFresh && cached && Date.now() - cached.ts < GLOBAL_TTL_MS) {
+    return cached.data;
+  }
+
   const weekStart = utcWeekStartStr();
-  const [revRows, ticketUsers, burnedRows, weekPoolRows] = await Promise.all([
+  const [revRows, ticketUsers, burnedRows, weekPoolRows, tasks, topWeeklyRows, recentWinnerRows] = await Promise.all([
     sbFetch(`revenue_events?event_date=eq.${todayStr}&select=gross_usd`),
     sbFetch(`users?iq_today=gte.100&select=iq_today,vip_until`),
     sbFetch(`iq_ledger?puzzle_date=eq.${todayStr}&amount=lt.0&select=amount`),
-    sbFetch(`weekly_pool?week_start=eq.${weekStart}&select=accumulated_usd,status`)
+    sbFetch(`weekly_pool?week_start=eq.${weekStart}&select=accumulated_usd,status`),
+    sbFetch(`partner_tasks?is_active=eq.true&select=id,title,subtitle,icon,url,reward_iq,instant_pct&order=created_at.asc`),
+    sbFetch(`users?iq_weekly=gt.0&select=tg_id,first_name,username,iq_weekly&order=iq_weekly.desc,updated_at.asc&limit=10`),
+    sbFetch(`raffle_winners?select=draw_date,draw_type,rank,display_name,tickets,prize_usd&order=created_at.desc&limit=15`)
   ]);
 
   const grossToday = (revRows || []).reduce((s, r) => s + Number(r.gross_usd || 0), 0);
@@ -539,9 +613,28 @@ async function getEconomySnapshot(todayStr, user) {
     }
   });
 
+  const burnedToday = (burnedRows || []).reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0);
+
+  const data = {
+    totalPrizePoolToday,
+    dailyRafflePoolUsd,
+    weeklyPoolUsd,
+    totalTicketsToday,
+    eligiblePlayers,
+    burnedToday,
+    tasks: tasks || [],
+    topWeeklyRows: topWeeklyRows || [],
+    recentWinnerRows: recentWinnerRows || []
+  };
+  MEM_CACHE.global.set(todayStr, { data, ts: Date.now() });
+  return data;
+}
+
+function buildEconomyForUser(shared, user) {
   const myMult = isVipActive(user) ? 2 : 1;
   const myTickets = Math.floor(Number(user.iq_today || 0) / 100) * myMult;
-  const burnedToday = (burnedRows || []).reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0);
+  const totalTicketsToday = Math.max(shared.totalTicketsToday, myTickets);
+  const eligiblePlayers = myTickets > 0 ? Math.max(shared.eligiblePlayers, 1) : shared.eligiblePlayers;
 
   let winChancePct = 0;
   if (myTickets > 0 && totalTicketsToday > 0) {
@@ -554,34 +647,39 @@ async function getEconomySnapshot(todayStr, user) {
   }
 
   return {
-    totalPrizePoolToday,
-    dailyRafflePoolUsd,
-    weeklyPoolUsd,
+    totalPrizePoolToday: shared.totalPrizePoolToday,
+    dailyRafflePoolUsd: shared.dailyRafflePoolUsd,
+    weeklyPoolUsd: shared.weeklyPoolUsd,
     totalTicketsToday,
     eligiblePlayers,
     myTickets,
     winChancePct,
-    burnedToday
+    burnedToday: shared.burnedToday
   };
 }
 
 /****************************************************************************
  * 5. SAFE CLIENT PAYLOAD BUILDER (NO ANSWERS OR MINES LEAKED)
  ****************************************************************************/
-async function buildClientState(user, progress, puzzle, todayStr, isAdmin) {
+async function buildClientState(user, progress, puzzle, todayStr, isAdmin, options = {}) {
+  const { lite = false, forceGlobal = false } = options;
   const vip = isVipActive(user);
   const userLang = user.lang === 'en' ? 'en' : 'ru';
 
-  const [economy, activeMinesArr, tasks, userTasks, friends, withdrawals, topWeeklyRows, recentWinnerRows] = await Promise.all([
-    getEconomySnapshot(todayStr, user),
-    sbFetch(`mines_sessions?tg_id=eq.${user.tg_id}&status=eq.active&select=id,bet,mine_count,revealed_cells,status&limit=1`),
-    sbFetch(`partner_tasks?is_active=eq.true&select=id,title,subtitle,icon,url,reward_iq,instant_pct&order=created_at.asc`),
-    sbFetch(`user_tasks?tg_id=eq.${user.tg_id}&select=task_id,instant_iq,hold_iq,status,release_at`),
-    sbFetch(`users?referrer_id=eq.${user.tg_id}&select=tg_id,first_name,username,active_days_count,ref_bonus_paid&order=created_at.desc&limit=50`),
-    sbFetch(`withdrawals?tg_id=eq.${user.tg_id}&select=id,amount_usd,method,status,created_at&order=created_at.desc&limit=10`),
-    sbFetch(`users?iq_weekly=gt.0&select=tg_id,first_name,username,iq_weekly&order=iq_weekly.desc,updated_at.asc&limit=10`),
-    sbFetch(`raffle_winners?select=draw_date,draw_type,rank,display_name,tickets,prize_usd&order=created_at.desc&limit=15`)
-  ]);
+  const queries = [
+    getSharedGlobalData(todayStr, forceGlobal),
+    sbFetch(`mines_sessions?tg_id=eq.${user.tg_id}&status=eq.active&select=id,bet,mine_count,revealed_cells,status&limit=1`)
+  ];
+  if (!lite) {
+    queries.push(
+      sbFetch(`user_tasks?tg_id=eq.${user.tg_id}&select=task_id,instant_iq,hold_iq,status,release_at`),
+      sbFetch(`users?referrer_id=eq.${user.tg_id}&select=tg_id,first_name,username,active_days_count,ref_bonus_paid&order=created_at.desc&limit=50`),
+      sbFetch(`withdrawals?tg_id=eq.${user.tg_id}&select=id,amount_usd,method,status,created_at&order=created_at.desc&limit=10`)
+    );
+  }
+
+  const [shared, activeMinesArr, userTasks, friends, withdrawals] = await Promise.all(queries);
+  const economy = buildEconomyForUser(shared, user);
 
   // Wordle language: lock once first guess is submitted, otherwise follow userLang
   const ws = progress.wordle_state || {};
@@ -622,10 +720,7 @@ async function buildClientState(user, progress, puzzle, todayStr, isAdmin) {
   const totalAvailableRounds = maxFreeRounds + (progress.mines_video_restores || 0) * 5;
   const roundsLeft = Math.max(0, totalAvailableRounds - (progress.mines_rounds_used || 0));
 
-  const userTaskMap = {};
-  (userTasks || []).forEach(ut => { userTaskMap[ut.task_id] = ut; });
-
-  return {
+  const baseState = {
     todayStr,
     dayNumber: puzzle.day_number,
     isAdmin,
@@ -711,15 +806,24 @@ async function buildClientState(user, progress, puzzle, todayStr, isAdmin) {
         adSpinsUsed: progress.wheel_ad_spins || 0,
         iqSpinsUsed: progress.wheel_iq_spins || 0
       }
-    },
-    leaderboard: (topWeeklyRows || []).map((r, idx) => ({
+    }
+  };
+
+  if (lite) return baseState;
+
+  const userTaskMap = {};
+  (userTasks || []).forEach(ut => { userTaskMap[ut.task_id] = ut; });
+
+  return {
+    ...baseState,
+    leaderboard: (shared.topWeeklyRows || []).map((r, idx) => ({
       rank: idx + 1,
       firstName: r.first_name || 'Player',
       username: r.username ? `@${r.username}` : '',
       iqWeekly: r.iq_weekly || 0,
       isMe: Number(r.tg_id) === Number(user.tg_id)
     })),
-    recentWinners: (recentWinnerRows || []).map(w => ({
+    recentWinners: (shared.recentWinnerRows || []).map(w => ({
       drawDate: w.draw_date,
       drawType: w.draw_type,
       rank: w.rank,
@@ -727,7 +831,7 @@ async function buildClientState(user, progress, puzzle, todayStr, isAdmin) {
       tickets: w.tickets,
       prizeUsd: Number(w.prize_usd || 0)
     })),
-    tasks: (tasks || []).map(t => ({
+    tasks: (shared.tasks || []).map(t => ({
       ...t,
       userTask: userTaskMap[t.id] || null
     })),
@@ -820,11 +924,7 @@ module.exports = async function handler(req, res) {
     const todayStr = utcDateStr(0);
     const isAdmin = Boolean(ADMIN_TG_ID && String(auth.user.id) === ADMIN_TG_ID);
 
-    const user = await getOrCreateUser(auth.user, auth.startParam);
-    const [puzzle, progress] = await Promise.all([
-      getTodayPuzzle(todayStr),
-      getOrCreateProgress(user, todayStr)
-    ]);
+    const { user, progress, puzzle } = await loadUserAndProgressFast(auth.user, auth.startParam, todayStr);
 
     const lang = user.lang === 'en' ? 'en' : 'ru';
     const vip = isVipActive(user);
@@ -1226,27 +1326,28 @@ module.exports = async function handler(req, res) {
         minesPos.push(pool.splice(pickIdx, 1)[0]);
       }
 
-      await addIq(user, -bet, 'mines_bet', todayStr, { mineCount }, false);
       progress.mines_rounds_used = (progress.mines_rounds_used || 0) + 1;
-      await sbFetch(`user_daily_progress?id=eq.${progress.id}`, {
-        method: 'PATCH',
-        body: { mines_rounds_used: progress.mines_rounds_used },
-        prefer: ''
-      });
-
-      await sbFetch('mines_sessions', {
-        method: 'POST',
-        body: {
-          tg_id: user.tg_id,
-          puzzle_date: todayStr,
-          bet,
-          mine_count: mineCount,
-          mines_positions: minesPos,
-          revealed_cells: [],
-          status: 'active'
-        },
-        prefer: ''
-      });
+      await Promise.all([
+        addIq(user, -bet, 'mines_bet', todayStr, { mineCount }, false),
+        sbFetch(`user_daily_progress?id=eq.${progress.id}`, {
+          method: 'PATCH',
+          body: { mines_rounds_used: progress.mines_rounds_used },
+          prefer: ''
+        }),
+        sbFetch('mines_sessions', {
+          method: 'POST',
+          body: {
+            tg_id: user.tg_id,
+            puzzle_date: todayStr,
+            bet,
+            mine_count: mineCount,
+            mines_positions: minesPos,
+            revealed_cells: [],
+            status: 'active'
+          },
+          prefer: ''
+        })
+      ]);
     }
 
     else if (action === 'mines_click') {
@@ -1261,17 +1362,19 @@ module.exports = async function handler(req, res) {
       if ((s.revealed_cells || []).includes(cellIdx)) return res.status(400).json({ error: 'Already opened' });
 
       if ((s.mines_positions || []).includes(cellIdx)) {
-        await sbFetch(`mines_sessions?id=eq.${s.id}`, {
-          method: 'PATCH',
-          body: { status: 'exploded', finished_at: new Date().toISOString() },
-          prefer: ''
-        });
         progress.mines_net_profit = (progress.mines_net_profit || 0) - s.bet;
-        await sbFetch(`user_daily_progress?id=eq.${progress.id}`, {
-          method: 'PATCH',
-          body: { mines_net_profit: progress.mines_net_profit },
-          prefer: ''
-        });
+        await Promise.all([
+          sbFetch(`mines_sessions?id=eq.${s.id}`, {
+            method: 'PATCH',
+            body: { status: 'exploded', finished_at: new Date().toISOString() },
+            prefer: ''
+          }),
+          sbFetch(`user_daily_progress?id=eq.${progress.id}`, {
+            method: 'PATCH',
+            body: { mines_net_profit: progress.mines_net_profit },
+            prefer: ''
+          })
+        ]);
         extra = {
           minesResult: { exploded: true, explodedAt: cellIdx, minesPositions: s.mines_positions, revealed: s.revealed_cells },
           toast: L(lang, `💥 Мина! -${s.bet} IQ сожжено`, `💥 Mine! -${s.bet} IQ burned`),
@@ -1287,18 +1390,20 @@ module.exports = async function handler(req, res) {
           if ((progress.mines_net_profit || 0) + netGain > profitCap) {
             payout = s.bet + Math.max(0, profitCap - (progress.mines_net_profit || 0));
           }
-          await sbFetch(`mines_sessions?id=eq.${s.id}`, {
-            method: 'PATCH',
-            body: { revealed_cells: revealed, status: 'cashed_out', payout, finished_at: new Date().toISOString() },
-            prefer: ''
-          });
-          await addIq(user, payout, 'mines_win', todayStr, { mult }, false);
           progress.mines_net_profit = (progress.mines_net_profit || 0) + (payout - s.bet);
-          await sbFetch(`user_daily_progress?id=eq.${progress.id}`, {
-            method: 'PATCH',
-            body: { mines_net_profit: progress.mines_net_profit },
-            prefer: ''
-          });
+          await Promise.all([
+            sbFetch(`mines_sessions?id=eq.${s.id}`, {
+              method: 'PATCH',
+              body: { revealed_cells: revealed, status: 'cashed_out', payout, finished_at: new Date().toISOString() },
+              prefer: ''
+            }),
+            addIq(user, payout, 'mines_win', todayStr, { mult }, false),
+            sbFetch(`user_daily_progress?id=eq.${progress.id}`, {
+              method: 'PATCH',
+              body: { mines_net_profit: progress.mines_net_profit },
+              prefer: ''
+            })
+          ]);
           extra = { toast: L(lang, `⚡ Авто-вывод ${mult}x! +${payout} IQ`, `⚡ Auto-cashout ${mult}x! +${payout} IQ`), tone: 'lime' };
         } else {
           await sbFetch(`mines_sessions?id=eq.${s.id}`, {
@@ -1325,18 +1430,20 @@ module.exports = async function handler(req, res) {
         payout = s.bet + Math.max(0, profitCap - (progress.mines_net_profit || 0));
       }
 
-      await sbFetch(`mines_sessions?id=eq.${s.id}`, {
-        method: 'PATCH',
-        body: { status: 'cashed_out', payout, finished_at: new Date().toISOString() },
-        prefer: ''
-      });
-      await addIq(user, payout, 'mines_win', todayStr, { mult }, false);
       progress.mines_net_profit = (progress.mines_net_profit || 0) + (payout - s.bet);
-      await sbFetch(`user_daily_progress?id=eq.${progress.id}`, {
-        method: 'PATCH',
-        body: { mines_net_profit: progress.mines_net_profit },
-        prefer: ''
-      });
+      await Promise.all([
+        sbFetch(`mines_sessions?id=eq.${s.id}`, {
+          method: 'PATCH',
+          body: { status: 'cashed_out', payout, finished_at: new Date().toISOString() },
+          prefer: ''
+        }),
+        addIq(user, payout, 'mines_win', todayStr, { mult }, false),
+        sbFetch(`user_daily_progress?id=eq.${progress.id}`, {
+          method: 'PATCH',
+          body: { mines_net_profit: progress.mines_net_profit },
+          prefer: ''
+        })
+      ]);
       extra = { toast: L(lang, `💰 Забрано +${payout} IQ (${mult.toFixed(2)}x)`, `💰 Cashed out +${payout} IQ (${mult.toFixed(2)}x)`), tone: 'lime' };
     }
 
@@ -1665,7 +1772,13 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: `Unknown action: ${action}` });
     }
 
-    const clientState = await buildClientState(user, progress, puzzle, todayStr, isAdmin);
+    const forceGlobal = action.startsWith('admin_') || action === 'task_check';
+    if (forceGlobal) MEM_CACHE.global.delete(todayStr);
+
+    const clientState = await buildClientState(user, progress, puzzle, todayStr, isAdmin, {
+      lite: LITE_ACTIONS.has(action),
+      forceGlobal
+    });
     return res.status(200).json({ ok: true, state: clientState, ...extra });
   } catch (err) {
     console.error('[TonLogic API Error]', err);
