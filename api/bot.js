@@ -5,6 +5,7 @@ const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const ADMIN_TG_ID = String(process.env.ADMIN_TG_ID || '').trim();
 const BOT_USERNAME = 'TonLogicAppBot';
+const NEWS_CHANNEL_URL = 'https://t.me/TonLogicNews';
 
 // Примерная реальная ставка вывода 1 Telegram Star через Fragment (~$0.013)
 const USD_PER_STAR = 0.013;
@@ -106,18 +107,21 @@ async function handleStartCommand(msg, appUrl) {
         'Жми кнопку ниже и забирай первые билеты 👇'
       ].join('\n');
 
-  // Если есть реферальный или рекламный параметр — открываем через t.me/.../app?startapp=...
-  // чтобы Telegram передал start_param в initData
   const playButton = startArg
     ? { text: lang === 'en' ? '⚡ Play TonLogic' : '⚡ Играть в TonLogic', url: `https://t.me/${BOT_USERNAME}/app?startapp=${encodeURIComponent(startArg)}` }
     : { text: lang === 'en' ? '⚡ Play TonLogic' : '⚡ Играть в TonLogic', web_app: { url: appUrl } };
+
+  const channelButton = {
+    text: lang === 'en' ? '📢 News & Winners (@TonLogicNews)' : '📢 Новости и победители (@TonLogicNews)',
+    url: NEWS_CHANNEL_URL
+  };
 
   await tgApi('sendMessage', {
     chat_id: chatId,
     text,
     parse_mode: 'HTML',
     reply_markup: {
-      inline_keyboard: [[playButton]]
+      inline_keyboard: [[playButton], [channelButton]]
     }
   });
 }
@@ -280,14 +284,12 @@ async function sendReminderToUser(user, appUrl) {
 
 async function handleReminderCron(appUrl) {
   const todayStr = utcDateStr(0);
-  // Берем тех, у кого включены пуши и кто ещё не играл сегодня
   const users = await sbFetch(
     `users?notifications_enabled=eq.true&or=(last_active_day.is.null,last_active_day.lt.${todayStr})&select=tg_id,lang,streak_days&order=updated_at.desc&limit=180`
   );
 
   let sent = 0;
   const list = users || [];
-  // Шлем пачками по 15, чтобы не превышать лимит Telegram API (30 msg/sec)
   for (let i = 0; i < list.length; i += 15) {
     const batch = list.slice(i, i + 15);
     const results = await Promise.all(batch.map(u => sendReminderToUser(u, appUrl)));
@@ -371,7 +373,6 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error('[TonLogic Bot Webhook Error]', err);
-    // Всегда возвращаем 200 Telegram, чтобы он не зацикливал повторную доставку на случайной ошибке
     return res.status(200).json({ ok: false, error: err.message });
   }
 };
